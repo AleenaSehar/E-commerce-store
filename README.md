@@ -14,6 +14,7 @@ The project is in active development. The storefront prototype is functional, wh
 - ESLint 10
 - npm workspaces
 - Supabase PostgreSQL, Auth, Storage, migrations, and Row Level Security
+- Supabase password authentication with staff role authorization
 
 ## Applications
 
@@ -102,8 +103,12 @@ E-commerce-store/
 
 - Independent admin application and development server
 - Responsive operations dashboard shell
+- Supabase email/password sign-in
+- Persistent browser sessions with token refresh
+- Protected routes for inventory staff, managers, and administrators
+- Customer-account access denial
+- Missing-configuration and invalid-session handling
 - Navigation placeholders for products, inventory, orders, and staff
-- Setup guidance for the database, authentication, and inventory phases
 
 ## API foundation
 
@@ -115,6 +120,9 @@ E-commerce-store/
 - Environment template at `apps/api/.env.example`
 - Validated runtime and Supabase environment configuration
 - Server-only Supabase client foundation
+- Bearer-token identity verification against Supabase Auth
+- Database-backed staff role authorization middleware
+- Protected session endpoint at `GET /api/admin/session`
 
 ## Supabase setup
 
@@ -134,6 +142,15 @@ SUPABASE_SECRET_KEY=
 ```
 
 The publishable key is intended for public clients when Row Level Security is configured correctly. The secret key bypasses Row Level Security and must only be used by the API. Never commit it, send it through chat, or expose it through a Vite environment variable.
+
+Configure the admin browser separately by copying `apps/admin/.env.example` to `apps/admin/.env`:
+
+```text
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
 
 After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
 
@@ -160,6 +177,43 @@ The initial migration defines:
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
 
+## Create the first administrator
+
+Apply the database migration before creating users so the signup trigger can create their profile.
+
+1. In the Supabase Dashboard, open **Authentication → Users**.
+2. Create the owner's account with a verified email and strong temporary password.
+3. In the SQL Editor, promote only that known account:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id
+  from auth.users
+  where email = 'owner@example.com'
+);
+```
+
+4. Confirm exactly one row was updated.
+5. Configure `apps/admin/.env`, restart `npm run dev:admin`, and sign in.
+
+Do not add public signup to the admin portal. Additional staff users should be invited or created by an authorized administrator and assigned the minimum role they require:
+
+- `inventory_staff` for inventory visibility and future stock workflows
+- `manager` for broader store operations
+- `admin` for owner-level administration
+
+## Admin API authentication
+
+Admin requests must send the current Supabase access token:
+
+```text
+Authorization: Bearer <access-token>
+```
+
+The API validates the token with Supabase Auth, loads the current profile from PostgreSQL, and checks the required role on every protected request. Client-side route protection is only a user-experience layer and is never treated as sufficient authorization.
+
 ## Branching workflow
 
 - `main` contains stable, reviewed work.
@@ -185,7 +239,8 @@ Feature branches should be created from the latest `develop` only when their imp
 - Admin dashboard values are placeholders
 - The API client is prepared but requires local Supabase credentials
 - Cart state is not persisted after refresh
-- There is no checkout, order flow, or staff authentication
+- There is no checkout or order flow
+- Password reset and administrator-managed invitations are not implemented yet
 - Product visuals are temporary local placeholders
 - Automated tests are not configured
 
