@@ -245,6 +245,10 @@ main {
   background: #d9c9e7;
 }
 
+.sage {
+  background: #cbdccf;
+}
+
 .category-icon {
   font-size: 5.5rem;
   text-align: right;
@@ -362,10 +366,57 @@ main {
   font-size: 1.2rem;
 }
 
+.availability {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.availability.in-stock {
+  color: #397159;
+}
+
+.availability.sold-out {
+  color: #a34a35;
+}
+
 .product-actions button,
 .dialog-actions button {
   min-height: 44px;
   padding: 0 18px;
+}
+
+.product-actions button:disabled,
+.dialog-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.catalog-message {
+  padding: 30px;
+  border: 1px solid #dfe5e0;
+  border-radius: 18px;
+  background: white;
+  color: #64716c;
+  text-align: center;
+}
+
+.catalog-message p {
+  margin: 0 0 14px;
+}
+
+.catalog-message button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #153d2f;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.error-message {
+  color: #963e2c;
 }
 
 .product-dialog {

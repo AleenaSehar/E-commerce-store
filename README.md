@@ -4,7 +4,7 @@ Soleil & Sage is a multi-application commerce project for fashion, footwear, and
 
 ## Repository status
 
-The project is in active development. The storefront prototype is functional, and the authenticated admin portal now provides live product visibility controls, inventory levels, stock adjustments, and movement history through the secured API.
+The project is in active development. The storefront reads its active catalog and availability from the public API, while the authenticated admin portal provides product visibility controls, inventory levels, stock adjustments, and movement history.
 
 ## Tech stack
 
@@ -92,9 +92,12 @@ E-commerce-store/
 ## Current customer features
 
 - Home page with category navigation
-- Category pages generated from shared product data
+- API-backed active category navigation and category pages
 - Reusable product cards
 - Accessible product detail dialog
+- Live variant pricing and sellable availability
+- Sold-out protection and real variant identifiers in cart entries
+- Loading, retry, empty, and not-found catalog states
 - Shared cart count across storefront routes
 - Responsive layout
 - Not-found handling
@@ -131,6 +134,10 @@ E-commerce-store/
 - Product reads and manager/admin updates under `GET/PATCH /api/admin/products`
 - Inventory reads and append-only movement history endpoints
 - Atomic stock adjustment endpoint with role checks, validation, and audit records
+- Public active-category endpoint at `GET /api/catalog/categories`
+- Public category products at `GET /api/catalog/categories/:categorySlug`
+- Public active-product detail at `GET /api/catalog/products/:productSlug`
+- Publishable-key Supabase client backed by Row Level Security for public catalog reads
 
 ## Supabase setup
 
@@ -161,6 +168,14 @@ VITE_API_URL=http://localhost:4000
 
 Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
 
+Configure the storefront API origin by copying `apps/storefront/.env.example` to `apps/storefront/.env` when the API is not running at its default local URL:
+
+```text
+VITE_API_URL=http://localhost:4000
+```
+
+The storefront never receives a Supabase secret. Its catalog requests go through the public API, which queries Supabase with the publishable key and remains constrained by Row Level Security.
+
 After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
 
 ```bash
@@ -186,6 +201,8 @@ The initial migration defines:
 - Automatic profile creation, timestamps, and order numbers
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
+
+Public catalog availability is limited to the generated `available_quantity` column for active products and variants. On-hand quantities, reservations, thresholds, inactive inventory, and stock history remain private.
 
 The migrations also grant the `service_role` only the table operations required by the current API. This is necessary when a hosted project is created with automatic table exposure disabled; it does not grant additional access to browser roles.
 
@@ -247,7 +264,6 @@ Feature branches should be created from the latest `develop` only when their imp
 
 ## Current limitations
 
-- Customer-facing product and category data still live inside the storefront
 - Product creation, variant editing, category editing, and product image uploads are not implemented
 - The API requires local server-side Supabase credentials
 - Cart state is not persisted after refresh

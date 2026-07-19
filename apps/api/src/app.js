@@ -3,6 +3,7 @@ import express from 'express'
 import { getAllowedOrigins, isSupabaseConfigured } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/errors.js'
 import { adminRouter } from './routes/admin.js'
+import { catalogRouter } from './routes/catalog.js'
 
 export function createApp() {
   const app = express()
@@ -24,6 +25,7 @@ export function createApp() {
     })
   })
 
+  app.use('/api/catalog', catalogRouter)
   app.use('/api/admin', adminRouter)
   app.use(notFoundHandler)
   app.use(errorHandler)

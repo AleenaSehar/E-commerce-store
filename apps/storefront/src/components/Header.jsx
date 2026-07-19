@@ -1,9 +1,10 @@
 import { Link, NavLink } from 'react-router-dom'
-import { categories } from '../data/catalog.js'
 import { useCart } from '../context/cart-context.js'
+import { useCatalog } from '../context/catalog-context.js'
 
 export default function Header() {
   const { itemCount } = useCart()
+  const { categories } = useCatalog()
 
   return (
     <header className="site-header">
