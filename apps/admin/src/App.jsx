@@ -1,0 +1,35 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import AdminLayout from './components/AdminLayout.jsx'
+import ProtectedAdminRoute from './components/ProtectedAdminRoute.jsx'
+import { useAuth } from './auth/auth-context.js'
+import AccessDeniedPage from './pages/AccessDeniedPage.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import ProductsPage from './pages/ProductsPage.jsx'
+import InventoryPage from './pages/InventoryPage.jsx'
+import SetupRequiredPage from './pages/SetupRequiredPage.jsx'
+
+export default function App() {
+  const { status } = useAuth()
+
+  if (status === 'configuration-required') {
+    return <SetupRequiredPage />
+  }
+
+  return (
+    <Routes>
+      <Route path="login" element={<LoginPage />} />
+      <Route path="access-denied" element={<AccessDeniedPage />} />
+      <Route element={<ProtectedAdminRoute />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="products" element={<ProductsPage />} />
+          <Route path="inventory" element={<InventoryPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate replace to="/" />} />
+    </Routes>
+  )
+}

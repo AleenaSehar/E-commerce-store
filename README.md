@@ -1,14 +1,30 @@
-# Soleil & Sage
+# Soleil & Sage Commerce
 
-Soleil & Sage is a warm, modern online destination for fashion, footwear, and beauty. The front-end application is built with React and Vite and currently includes category browsing, reusable product cards, product detail dialogs, client-side routing, and a shared cart counter.
+Soleil & Sage is a multi-application commerce project for fashion, footwear, and beauty. The repository contains a customer storefront, an operations-focused admin portal, and a backend API foundation.
+
+## Repository status
+
+The project is in active development. The storefront prototype is functional, and the authenticated admin portal now provides live product visibility controls, inventory levels, stock adjustments, and movement history through the secured API.
 
 ## Tech stack
 
-- React 19
-- Vite 8
-- React Router 7
-- Modern CSS
+- React 19 and Vite 8
+- React Router 7 in the storefront
+- Node.js and Express 5 API
 - ESLint 10
+- npm workspaces
+- Supabase PostgreSQL, Auth, Storage, migrations, and Row Level Security
+- Supabase password authentication with staff role authorization
+
+## Applications
+
+| Workspace | Purpose | Default URL |
+| --- | --- | --- |
+| `@soleil/storefront` | Customer shopping experience | `http://localhost:5173` |
+| `@soleil/admin` | Staff inventory and order management | `http://localhost:5174` |
+| `@soleil/api` | Secure commerce API | `http://localhost:4000` |
+
+The admin portal is connected to Supabase through the API but must not yet be treated as production-ready.
 
 ## Getting started
 
@@ -16,6 +32,7 @@ Soleil & Sage is a warm, modern online destination for fashion, footwear, and be
 
 - Node.js 22 or newer
 - npm 10 or newer
+- Docker-compatible container runtime for the local Supabase stack
 
 ### Installation
 
@@ -23,65 +40,225 @@ Soleil & Sage is a warm, modern online destination for fashion, footwear, and be
 git clone git@github.com:AleenaSehar/E-commerce-store.git
 cd E-commerce-store
 npm install
-npm run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173`.
+### Run an application
+
+Run each application in a separate terminal when working across the full system:
+
+```bash
+npm run dev:storefront
+npm run dev:admin
+npm run dev:api
+```
+
+`npm run dev` remains an alias for the customer storefront.
 
 ## Available commands
 
 ```bash
-npm run dev       # Start the development server
-npm run build     # Create a production build
-npm run preview   # Preview the production build
-npm run lint      # Run ESLint
+npm run dev               # Start the storefront
+npm run dev:storefront    # Start the storefront on port 5173
+npm run dev:admin         # Start the admin portal on port 5174
+npm run dev:api           # Start the API on port 4000
+npm run build             # Build all workspaces that provide a build script
+npm run db:start          # Start the local Supabase stack
+npm run db:stop           # Stop the local Supabase stack
+npm run db:reset          # Rebuild the local database and apply seed data
+npm run db:lint           # Run Supabase database lint checks
+npm run lint              # Lint the repository
+npm run preview:storefront
+npm run preview:admin
 ```
 
 ## Project structure
 
 ```text
 E-commerce-store/
-├── public/                 # Static files served as-is
-├── src/
-│   ├── components/         # Reusable interface components
-│   ├── context/            # Shared React state
-│   ├── data/               # Product and category data
-│   ├── pages/              # Route-level components
-│   ├── styles/             # Global styles
-│   ├── App.jsx             # Routes and application shell
-│   └── main.jsx            # React entry point
-├── eslint.config.js        # Linting configuration
-├── index.html              # Vite HTML entry point
-├── package.json            # Scripts and dependencies
-└── vite.config.js          # Vite configuration
+├── apps/
+│   ├── storefront/       # Customer-facing React application
+│   ├── admin/            # Staff-facing React application
+│   └── api/              # Express API
+├── packages/             # Future shared UI, validation, and types
+├── supabase/
+│   ├── migrations/       # Versioned PostgreSQL schema changes
+│   ├── config.toml       # Local Supabase configuration
+│   └── seed.sql          # Reproducible development catalog
+├── eslint.config.js      # Repository linting configuration
+├── package.json          # Workspace scripts and shared tooling
+└── README.md
 ```
 
-## Current features
+## Current customer features
 
 - Home page with category navigation
 - Category pages generated from shared product data
 - Reusable product cards
 - Accessible product detail dialog
-- Shared cart count across routes
+- Shared cart count across storefront routes
 - Responsive layout
-- Not-found page for invalid routes and categories
+- Not-found handling
+
+## Admin foundation
+
+- Independent admin application and development server
+- Responsive operations dashboard shell
+- Supabase email/password sign-in
+- Persistent browser sessions with token refresh
+- Protected routes for inventory staff, managers, and administrators
+- Customer-account access denial
+- Missing-configuration and invalid-session handling
+- Live dashboard product, low-stock, and open-order counts
+- Product status and featured-placement controls for managers and administrators
+- Inventory availability table for staff
+- Validated manual stock adjustments with movement history
+- Navigation placeholders for orders and staff
+
+## API foundation
+
+- Independent Express application
+- JSON request parsing with a conservative size limit
+- Configurable CORS allowlist
+- Health endpoint at `GET /health`
+- JSON 404 responses
+- Environment template at `apps/api/.env.example`
+- Validated runtime and Supabase environment configuration
+- Server-only Supabase client foundation
+- Bearer-token identity verification against Supabase Auth
+- Database-backed staff role authorization middleware
+- Protected session endpoint at `GET /api/admin/session`
+- Store summary endpoint at `GET /api/admin/summary`
+- Product reads and manager/admin updates under `GET/PATCH /api/admin/products`
+- Inventory reads and append-only movement history endpoints
+- Atomic stock adjustment endpoint with role checks, validation, and audit records
+
+## Supabase setup
+
+The repository includes a local Supabase configuration, an initial commerce migration, and development seed data. Start the database and rebuild it from the committed schema with:
+
+```bash
+npm run db:start
+npm run db:reset
+```
+
+To connect the API to a hosted project, create `apps/api/.env` from `.env.example` and add values from the Supabase project Connect dialog:
+
+```text
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
+```
+
+The publishable key is intended for public clients when Row Level Security is configured correctly. The secret key bypasses Row Level Security and must only be used by the API. Never commit it, send it through chat, or expose it through a Vite environment variable.
+
+Configure the admin browser separately by copying `apps/admin/.env.example` to `apps/admin/.env`:
+
+```text
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_API_URL=http://localhost:4000
+```
+
+Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
+
+After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
+
+```bash
+npx supabase login
+npx supabase link
+npx supabase db push
+```
+
+Do not make production schema changes directly in the Supabase Table Editor. Add a migration, test it locally, and deploy it through the migration workflow so local and hosted histories remain synchronized.
+
+## Database model
+
+The initial migration defines:
+
+- User profiles and staff roles
+- Customer addresses
+- Nested product categories
+- Products, variants, attributes, and product images
+- Inventory levels and append-only stock movements
+- Orders and immutable order-item snapshots
+- Append-only administrative audit logs
+- Atomic server-only inventory adjustments that update stock and append ledger and audit records together
+- Automatic profile creation, timestamps, and order numbers
+
+All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
+
+The migrations also grant the `service_role` only the table operations required by the current API. This is necessary when a hosted project is created with automatic table exposure disabled; it does not grant additional access to browser roles.
+
+## Create the first administrator
+
+Apply the database migration before creating users so the signup trigger can create their profile.
+
+1. In the Supabase Dashboard, open **Authentication → Users**.
+2. Create the owner's account with a verified email and strong temporary password.
+3. In the SQL Editor, promote only that known account:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id
+  from auth.users
+  where email = 'owner@example.com'
+);
+```
+
+4. Confirm exactly one row was updated.
+5. Configure `apps/admin/.env`, restart `npm run dev:admin`, and sign in.
+
+Do not add public signup to the admin portal. Additional staff users should be invited or created by an authorized administrator and assigned the minimum role they require:
+
+- `inventory_staff` for inventory visibility and stock adjustments
+- `manager` for broader store operations
+- `admin` for owner-level administration
+
+## Admin API authentication
+
+Admin requests must send the current Supabase access token:
+
+```text
+Authorization: Bearer <access-token>
+```
+
+The API validates the token with Supabase Auth, loads the current profile from PostgreSQL, and checks the required role on every protected request. Client-side route protection is only a user-experience layer and is never treated as sufficient authorization.
+
+## Branching workflow
+
+- `main` contains stable, reviewed work.
+- `develop` is the integration branch for completed features.
+- `feature/*` branches contain one focused implementation.
+
+Planned feature sequence:
+
+1. `feature/monorepo-scaffold`
+2. `feature/database-schema`
+3. `feature/admin-auth`
+4. `feature/inventory-management`
+5. `feature/customer-catalog-api`
+6. `feature/cart-and-checkout`
+7. `feature/order-management`
+8. `feature/automated-testing`
+
+Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
 ## Current limitations
 
-- Cart state is not persisted after a page refresh
+- Customer-facing product and category data still live inside the storefront
+- Product creation, variant editing, category editing, and product image uploads are not implemented
+- The API requires local server-side Supabase credentials
+- Cart state is not persisted after refresh
+- There is no checkout or order flow
+- Password reset and administrator-managed invitations are not implemented yet
 - Product visuals are temporary local placeholders
-- There is no cart details page or checkout flow
-- Product data is stored locally rather than loaded from an API
-- Authentication and customer accounts are not implemented
+- Automated tests are not configured
 
-## Planned improvements
+## Seed catalog
 
-- Add a persistent cart with quantity controls
-- Add product images and richer catalog data
-- Add search, filtering, and sorting
-- Add product detail and cart routes
-- Connect the catalog to an API or commerce backend
-- Add automated component and end-to-end tests
+`supabase/seed.sql` reproduces the storefront's three categories, six initial products, base variants, inventory levels, and initial stock ledger entries. Seed data is for local development and testing; it is not automatically deployed unless explicitly included in a database push.
 
 ## License
 
