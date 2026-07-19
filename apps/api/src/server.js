@@ -1,5 +1,15 @@
-import { createApp } from './app.js'
-import { env } from './config/env.js'
+try {
+  process.loadEnvFile()
+} catch (error) {
+  if (error.code !== 'ENOENT') {
+    throw error
+  }
+}
+
+const [{ createApp }, { env }] = await Promise.all([
+  import('./app.js'),
+  import('./config/env.js'),
+])
 
 const app = createApp()
 

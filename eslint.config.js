@@ -30,5 +30,8 @@ export default [
         sourceType: 'module',
       },
     },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
 ]
