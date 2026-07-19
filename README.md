@@ -4,7 +4,7 @@ Soleil & Sage is a multi-application commerce project for fashion, footwear, and
 
 ## Repository status
 
-The project is in active development. The storefront prototype is functional, while the admin and API workspaces currently provide the foundations for database, authentication, inventory, and order-management work.
+The project is in active development. The storefront prototype is functional, and the authenticated admin portal now provides live product visibility controls, inventory levels, stock adjustments, and movement history through the secured API.
 
 ## Tech stack
 
@@ -24,7 +24,7 @@ The project is in active development. The storefront prototype is functional, wh
 | `@soleil/admin` | Staff inventory and order management | `http://localhost:5174` |
 | `@soleil/api` | Secure commerce API | `http://localhost:4000` |
 
-The admin portal is not yet connected to live data and must not be treated as production-ready.
+The admin portal is connected to Supabase through the API but must not yet be treated as production-ready.
 
 ## Getting started
 
@@ -108,7 +108,11 @@ E-commerce-store/
 - Protected routes for inventory staff, managers, and administrators
 - Customer-account access denial
 - Missing-configuration and invalid-session handling
-- Navigation placeholders for products, inventory, orders, and staff
+- Live dashboard product, low-stock, and open-order counts
+- Product status and featured-placement controls for managers and administrators
+- Inventory availability table for staff
+- Validated manual stock adjustments with movement history
+- Navigation placeholders for orders and staff
 
 ## API foundation
 
@@ -123,6 +127,10 @@ E-commerce-store/
 - Bearer-token identity verification against Supabase Auth
 - Database-backed staff role authorization middleware
 - Protected session endpoint at `GET /api/admin/session`
+- Store summary endpoint at `GET /api/admin/summary`
+- Product reads and manager/admin updates under `GET/PATCH /api/admin/products`
+- Inventory reads and append-only movement history endpoints
+- Atomic stock adjustment endpoint with role checks, validation, and audit records
 
 ## Supabase setup
 
@@ -148,6 +156,7 @@ Configure the admin browser separately by copying `apps/admin/.env.example` to `
 ```text
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_API_URL=http://localhost:4000
 ```
 
 Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
@@ -173,9 +182,12 @@ The initial migration defines:
 - Inventory levels and append-only stock movements
 - Orders and immutable order-item snapshots
 - Append-only administrative audit logs
+- Atomic server-only inventory adjustments that update stock and append ledger and audit records together
 - Automatic profile creation, timestamps, and order numbers
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
+
+The migrations also grant the `service_role` only the table operations required by the current API. This is necessary when a hosted project is created with automatic table exposure disabled; it does not grant additional access to browser roles.
 
 ## Create the first administrator
 
@@ -200,7 +212,7 @@ where id = (
 
 Do not add public signup to the admin portal. Additional staff users should be invited or created by an authorized administrator and assigned the minimum role they require:
 
-- `inventory_staff` for inventory visibility and future stock workflows
+- `inventory_staff` for inventory visibility and stock adjustments
 - `manager` for broader store operations
 - `admin` for owner-level administration
 
@@ -235,9 +247,9 @@ Feature branches should be created from the latest `develop` only when their imp
 
 ## Current limitations
 
-- Product and category data still live inside the storefront
-- Admin dashboard values are placeholders
-- The API client is prepared but requires local Supabase credentials
+- Customer-facing product and category data still live inside the storefront
+- Product creation, variant editing, category editing, and product image uploads are not implemented
+- The API requires local server-side Supabase credentials
 - Cart state is not persisted after refresh
 - There is no checkout or order flow
 - Password reset and administrator-managed invitations are not implemented yet
