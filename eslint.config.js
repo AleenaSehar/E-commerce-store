@@ -9,13 +9,24 @@ export default [
   reactHooks.configs.flat.recommended,
   reactRefresh.configs.vite,
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['apps/{storefront,admin}/**/*.{js,jsx}'],
     languageOptions: {
       ecmaVersion: 2024,
       globals: globals.browser,
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
+        sourceType: 'module',
+      },
+    },
+  },
+  {
+    files: ['apps/api/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2024,
+      globals: globals.node,
+      parserOptions: {
+        ecmaVersion: 'latest',
         sourceType: 'module',
       },
     },
