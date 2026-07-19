@@ -1,63 +1,87 @@
-# E-Commerce Store
+# Soleil & Sage
 
-A simple front-end e-commerce prototype built with HTML, CSS, and vanilla JavaScript. The store includes category pages for shoes, clothes, and beauty products, along with product previews and a basic cart counter.
+Soleil & Sage is a warm, modern online destination for fashion, footwear, and beauty. The front-end application is built with React and Vite and currently includes category browsing, reusable product cards, product detail dialogs, client-side routing, and a shared cart counter.
 
-## Features
+## Tech stack
 
-- Browse products by category
-- Open product details in a modal
-- Add products to a cart counter
-- Responsive product and category layouts
-- No build tools or dependencies required
+- React 19
+- Vite 8
+- React Router 7
+- Modern CSS
+- ESLint 10
 
-## Technologies
+## Getting started
 
-- HTML5
-- CSS3
-- JavaScript
+### Requirements
 
-## Run locally
+- Node.js 22 or newer
+- npm 10 or newer
 
-Clone the repository and open `index.html` in a browser:
+### Installation
 
 ```bash
 git clone git@github.com:AleenaSehar/E-commerce-store.git
 cd E-commerce-store
+npm install
+npm run dev
 ```
 
-For a better local development experience, serve the project with a simple web server. For example, if Python is installed:
+Open the local URL printed by Vite, usually `http://localhost:5173`.
+
+## Available commands
 
 ```bash
-python3 -m http.server 8000
+npm run dev       # Start the development server
+npm run build     # Create a production build
+npm run preview   # Preview the production build
+npm run lint      # Run ESLint
 ```
-
-Then visit `http://localhost:8000`.
 
 ## Project structure
 
 ```text
 E-commerce-store/
-├── index.html       # Store homepage and category navigation
-├── shoes.html       # Shoes catalog
-├── clothes.html     # Clothes catalog
-├── beauty.html      # Beauty products catalog
-├── styles.css       # Shared styling
-├── script.js        # Product modal and cart behavior
-└── project.md       # Original project notes and image references
+├── public/                 # Static files served as-is
+├── src/
+│   ├── components/         # Reusable interface components
+│   ├── context/            # Shared React state
+│   ├── data/               # Product and category data
+│   ├── pages/              # Route-level components
+│   ├── styles/             # Global styles
+│   ├── App.jsx             # Routes and application shell
+│   └── main.jsx            # React entry point
+├── eslint.config.js        # Linting configuration
+├── index.html              # Vite HTML entry point
+├── package.json            # Scripts and dependencies
+└── vite.config.js          # Vite configuration
 ```
 
-## Current status
+## Current features
 
-This project is an early prototype. Product data is currently written directly in the HTML, some images are placeholders or externally hosted, and the cart is reset when the page changes or reloads.
+- Home page with category navigation
+- Category pages generated from shared product data
+- Reusable product cards
+- Accessible product detail dialog
+- Shared cart count across routes
+- Responsive layout
+- Not-found page for invalid routes and categories
+
+## Current limitations
+
+- Cart state is not persisted after a page refresh
+- Product visuals are temporary local placeholders
+- There is no cart details page or checkout flow
+- Product data is stored locally rather than loaded from an API
+- Authentication and customer accounts are not implemented
 
 ## Planned improvements
 
-- Organize assets and source files into a clearer structure
-- Replace placeholder and externally hosted images with local assets
-- Store product data in a reusable JavaScript data source
-- Persist cart contents between pages
-- Improve navigation, accessibility, and responsive design
-- Add checkout and product search/filtering
+- Add a persistent cart with quantity controls
+- Add product images and richer catalog data
+- Add search, filtering, and sorting
+- Add product detail and cart routes
+- Connect the catalog to an API or commerce backend
+- Add automated component and end-to-end tests
 
 ## License
 
