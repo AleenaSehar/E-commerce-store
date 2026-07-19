@@ -1,12 +1,10 @@
 import cors from 'cors'
 import express from 'express'
+import { getAllowedOrigins, isSupabaseConfigured } from './config/env.js'
 
 export function createApp() {
   const app = express()
-  const allowedOrigins = (process.env.CLIENT_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
+  const allowedOrigins = getAllowedOrigins()
 
   app.disable('x-powered-by')
   app.use(
@@ -17,7 +15,11 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }))
 
   app.get('/health', (_request, response) => {
-    response.json({ status: 'ok', service: 'soleil-api' })
+    response.json({
+      status: 'ok',
+      service: 'soleil-api',
+      databaseConfigured: isSupabaseConfigured(),
+    })
   })
 
   app.use((_request, response) => {

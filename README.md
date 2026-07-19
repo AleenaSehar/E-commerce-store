@@ -13,7 +13,7 @@ The project is in active development. The storefront prototype is functional, wh
 - Node.js and Express 5 API
 - ESLint 10
 - npm workspaces
-- Supabase and PostgreSQL planned for persistence and authentication
+- Supabase PostgreSQL, Auth, Storage, migrations, and Row Level Security
 
 ## Applications
 
@@ -31,6 +31,7 @@ The admin portal is not yet connected to live data and must not be treated as pr
 
 - Node.js 22 or newer
 - npm 10 or newer
+- Docker-compatible container runtime for the local Supabase stack
 
 ### Installation
 
@@ -60,6 +61,10 @@ npm run dev:storefront    # Start the storefront on port 5173
 npm run dev:admin         # Start the admin portal on port 5174
 npm run dev:api           # Start the API on port 4000
 npm run build             # Build all workspaces that provide a build script
+npm run db:start          # Start the local Supabase stack
+npm run db:stop           # Stop the local Supabase stack
+npm run db:reset          # Rebuild the local database and apply seed data
+npm run db:lint           # Run Supabase database lint checks
 npm run lint              # Lint the repository
 npm run preview:storefront
 npm run preview:admin
@@ -74,6 +79,10 @@ E-commerce-store/
 │   ├── admin/            # Staff-facing React application
 │   └── api/              # Express API
 ├── packages/             # Future shared UI, validation, and types
+├── supabase/
+│   ├── migrations/       # Versioned PostgreSQL schema changes
+│   ├── config.toml       # Local Supabase configuration
+│   └── seed.sql          # Reproducible development catalog
 ├── eslint.config.js      # Repository linting configuration
 ├── package.json          # Workspace scripts and shared tooling
 └── README.md
@@ -104,18 +113,52 @@ E-commerce-store/
 - Health endpoint at `GET /health`
 - JSON 404 responses
 - Environment template at `apps/api/.env.example`
+- Validated runtime and Supabase environment configuration
+- Server-only Supabase client foundation
 
 ## Supabase setup
 
-Supabase is not connected yet. During the database phase, create `apps/api/.env` from `.env.example` and provide these values locally:
+The repository includes a local Supabase configuration, an initial commerce migration, and development seed data. Start the database and rebuild it from the committed schema with:
+
+```bash
+npm run db:start
+npm run db:reset
+```
+
+To connect the API to a hosted project, create `apps/api/.env` from `.env.example` and add values from the Supabase project Connect dialog:
 
 ```text
 SUPABASE_URL=
-SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
 ```
 
-The project URL and anonymous key are safe for browser use when Row Level Security is configured correctly. The service-role key bypasses Row Level Security and must only be used by the API; never commit it or expose it through a Vite environment variable.
+The publishable key is intended for public clients when Row Level Security is configured correctly. The secret key bypasses Row Level Security and must only be used by the API. Never commit it, send it through chat, or expose it through a Vite environment variable.
+
+After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
+
+```bash
+npx supabase login
+npx supabase link
+npx supabase db push
+```
+
+Do not make production schema changes directly in the Supabase Table Editor. Add a migration, test it locally, and deploy it through the migration workflow so local and hosted histories remain synchronized.
+
+## Database model
+
+The initial migration defines:
+
+- User profiles and staff roles
+- Customer addresses
+- Nested product categories
+- Products, variants, attributes, and product images
+- Inventory levels and append-only stock movements
+- Orders and immutable order-item snapshots
+- Append-only administrative audit logs
+- Automatic profile creation, timestamps, and order numbers
+
+All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
 
 ## Branching workflow
 
@@ -140,15 +183,15 @@ Feature branches should be created from the latest `develop` only when their imp
 
 - Product and category data still live inside the storefront
 - Admin dashboard values are placeholders
-- The API has no database connection or protected routes
+- The API client is prepared but requires local Supabase credentials
 - Cart state is not persisted after refresh
 - There is no checkout, order flow, or staff authentication
 - Product visuals are temporary local placeholders
 - Automated tests are not configured
 
-## Planned domain model
+## Seed catalog
 
-The database phase will define profiles, roles, categories, products, product variants, inventory, stock movements, orders, order items, addresses, and audit records before either portal begins writing live data.
+`supabase/seed.sql` reproduces the storefront's three categories, six initial products, base variants, inventory levels, and initial stock ledger entries. Seed data is for local development and testing; it is not automatically deployed unless explicitly included in a database push.
 
 ## License
 
