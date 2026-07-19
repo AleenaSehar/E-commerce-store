@@ -3,8 +3,8 @@ import { useAuth } from '../auth/auth-context.js'
 
 const navigation = [
   { label: 'Overview', to: '/' },
-  { label: 'Products', to: '/products', disabled: true },
-  { label: 'Inventory', to: '/inventory', disabled: true },
+  { label: 'Products', to: '/products' },
+  { label: 'Inventory', to: '/inventory' },
   { label: 'Orders', to: '/orders', disabled: true },
   { label: 'Team', to: '/team', disabled: true },
 ]
