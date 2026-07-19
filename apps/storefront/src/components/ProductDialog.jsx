@@ -4,6 +4,7 @@ import { useCart } from '../context/cart-context.js'
 export default function ProductDialog({ product, onClose }) {
   const dialogRef = useRef(null)
   const { addItem } = useCart()
+  const isAvailable = product.availableQuantity > 0 && product.defaultVariant
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -18,7 +19,16 @@ export default function ProductDialog({ product, onClose }) {
   }, [onClose])
 
   function handleAddToCart() {
-    addItem(product)
+    if (!isAvailable) {
+      return
+    }
+
+    addItem({
+      ...product,
+      variantId: product.defaultVariant.id,
+      sku: product.defaultVariant.sku,
+      variantName: product.defaultVariant.name,
+    })
     dialogRef.current.close()
   }
 
@@ -39,9 +49,14 @@ export default function ProductDialog({ product, onClose }) {
       <h2>{product.name}</h2>
       <p>{product.description}</p>
       <div className="dialog-actions">
-        <strong>${product.price.toFixed(2)}</strong>
-        <button type="button" onClick={handleAddToCart}>
-          Add to cart
+        <div>
+          <strong>{product.price === null ? 'Unavailable' : `$${product.price.toFixed(2)}`}</strong>
+          <span className={`availability ${isAvailable ? 'in-stock' : 'sold-out'}`}>
+            {isAvailable ? `${product.availableQuantity} available` : 'Sold out'}
+          </span>
+        </div>
+        <button disabled={!isAvailable} type="button" onClick={handleAddToCart}>
+          {isAvailable ? 'Add to cart' : 'Sold out'}
         </button>
       </div>
     </dialog>
