@@ -80,7 +80,7 @@ export default function TrackOrderPage() {
           )}
           <div className="tracking-summary">
             <div><span>Placed</span><strong>{new Date(order.placedAt).toLocaleString()}</strong></div>
-            <div><span>Payment</span><strong>{order.paymentStatus}</strong></div>
+            <div><span>Payment</span><strong>{order.paymentMethod === 'cash_on_delivery' && order.paymentStatus === 'pending' ? 'Due on delivery' : order.paymentStatus}</strong></div>
             <div><span>Total</span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: order.currency }).format(order.grandTotal)}</strong></div>
           </div>
           <ul className="tracked-items">{order.items.map((item, index) => <li key={`${item.productName}-${index}`}><span>{item.productName} · {item.variantName}</span><strong>× {item.quantity}</strong></li>)}</ul>

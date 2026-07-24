@@ -46,7 +46,7 @@ function OrderDetail({ canManage, onChanged, order, session }) {
       <div className="order-meta-grid">
         <div><span>Customer</span><strong>{order.customer_email}</strong></div>
         <div><span>Placed</span><strong>{new Date(order.placed_at || order.created_at).toLocaleString()}</strong></div>
-        <div><span>Payment</span><strong>{order.payment_status}</strong></div>
+        <div><span>Payment</span><strong>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method} · {order.payment_status === 'pending' ? 'due' : order.payment_status}</strong></div>
         <div><span>Total</span><strong>{money(order.grand_total, order.currency)}</strong></div>
       </div>
       <div className="order-detail-columns">

@@ -211,7 +211,7 @@ adminRouter.get('/orders', authenticateUser, requireStaffRole, async (request, r
   let query = getSupabaseAdmin()
     .from('orders')
     .select(`
-      id, order_number, customer_email, status, payment_status, currency,
+      id, order_number, customer_email, status, payment_method, payment_status, currency,
       grand_total, placed_at, created_at,
       items:order_items(id)
     `)
@@ -248,7 +248,7 @@ adminRouter.get('/orders/:orderId', authenticateUser, requireStaffRole, async (r
   const { data, error } = await getSupabaseAdmin()
     .from('orders')
     .select(`
-      id, order_number, customer_email, status, payment_status, currency,
+      id, order_number, customer_email, status, payment_method, payment_status, currency,
       subtotal, discount_total, shipping_total, tax_total, grand_total,
       shipping_address, notes, placed_at, created_at, updated_at,
       items:order_items(

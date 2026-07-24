@@ -9,7 +9,7 @@ ordersRouter.get('/mine', authenticateUser, async (request, response) => {
   const { data, error } = await getSupabaseAdmin()
     .from('orders')
     .select(`
-      id, order_number, status, payment_status, currency, grand_total, placed_at, created_at,
+      id, order_number, status, payment_method, payment_status, currency, grand_total, placed_at, created_at,
       items:order_items(id, product_name, variant_name, quantity, unit_price, line_total)
     `)
     .eq('user_id', request.auth.user.id)
@@ -63,7 +63,7 @@ ordersRouter.post('/track', async (request, response) => {
   const { data, error } = await getSupabaseAdmin()
     .from('orders')
     .select(`
-      order_number, status, payment_status, currency, grand_total,
+      order_number, status, payment_method, payment_status, currency, grand_total,
       placed_at, updated_at,
       items:order_items(product_name, variant_name, quantity)
     `)
@@ -88,6 +88,7 @@ ordersRouter.post('/track', async (request, response) => {
     order: {
       orderNumber: data.order_number,
       status: data.status,
+      paymentMethod: data.payment_method,
       paymentStatus: data.payment_status,
       currency: data.currency,
       grandTotal: Number(data.grand_total),
