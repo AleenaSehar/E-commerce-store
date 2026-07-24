@@ -5,6 +5,8 @@ import HomePage from './pages/HomePage.jsx'
 import CartPage from './pages/CartPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import TrackOrderPage from './pages/TrackOrderPage.jsx'
+import AuthPage from './pages/AuthPage.jsx'
+import AccountPage from './pages/AccountPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 export default function App() {
@@ -16,6 +18,8 @@ export default function App() {
         <Route path="cart" element={<CartPage />} />
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="track-order" element={<TrackOrderPage />} />
+        <Route path="sign-in" element={<AuthPage />} />
+        <Route path="account" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -1,8 +1,28 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
+import { authenticateUser } from '../middleware/auth.js'
 
 export const ordersRouter = Router()
+
+ordersRouter.get('/mine', authenticateUser, async (request, response) => {
+  const { data, error } = await getSupabaseAdmin()
+    .from('orders')
+    .select(`
+      id, order_number, status, payment_status, currency, grand_total, placed_at, created_at,
+      items:order_items(id, product_name, variant_name, quantity, unit_price, line_total)
+    `)
+    .eq('user_id', request.auth.user.id)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Customer orders could not be loaded', error)
+    response.status(500).json({ error: 'Your orders could not be loaded' })
+    return
+  }
+
+  response.json({ orders: data })
+})
 
 const trackingWindowMs = 15 * 60 * 1000
 const trackingAttemptLimit = 20

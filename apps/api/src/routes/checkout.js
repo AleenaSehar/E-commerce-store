@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
+import { resolveOptionalUser } from '../middleware/auth.js'
 
 export const checkoutRouter = Router()
 
@@ -28,7 +29,7 @@ const checkoutSchema = z.object({
   notes: z.string().trim().max(1000).optional().default(''),
 })
 
-checkoutRouter.post('/orders', async (request, response) => {
+checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) => {
   const parsed = checkoutSchema.safeParse(request.body)
 
   if (!parsed.success) {
@@ -46,7 +47,14 @@ checkoutRouter.post('/orders', async (request, response) => {
   }
 
   const address = parsed.data.shippingAddress
-  const { data, error } = await getSupabaseAdmin().rpc('create_guest_order', {
+  const authenticatedEmail = request.auth?.user.email?.toLowerCase()
+  if (authenticatedEmail && authenticatedEmail !== parsed.data.email.toLowerCase()) {
+    response.status(400).json({ error: 'Use the email address connected to your account' })
+    return
+  }
+
+  const rpcName = request.auth ? 'create_customer_order' : 'create_guest_order'
+  const rpcArguments = {
     p_customer_email: parsed.data.email,
     p_items: parsed.data.items.map((item) => ({
       variant_id: item.variantId,
@@ -63,12 +71,17 @@ checkoutRouter.post('/orders', async (request, response) => {
       postal_code: address.postalCode || null,
       country_code: address.countryCode,
     },
-  })
+  }
+  if (request.auth) {
+    rpcArguments.p_user_id = request.auth.user.id
+  }
+
+  const { data, error } = await getSupabaseAdmin().rpc(rpcName, rpcArguments)
 
   if (error) {
     const customerConflict = error.code === 'P0001' || error.code === '23514'
     if (!customerConflict) {
-      console.error('Guest checkout failed', error)
+      console.error('Checkout failed', error)
     }
 
     response.status(customerConflict ? 409 : 500).json({
