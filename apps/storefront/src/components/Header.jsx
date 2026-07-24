@@ -19,6 +19,7 @@ export default function Header() {
               {category.name}
             </NavLink>
           ))}
+          <NavLink to="/track-order">Track order</NavLink>
         </nav>
 
         <Link className="cart-summary" to="/cart" aria-label={`${itemCount} items in cart`}>
