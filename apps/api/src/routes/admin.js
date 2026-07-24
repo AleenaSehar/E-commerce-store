@@ -30,6 +30,17 @@ const movementQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
 })
 
+const orderQuerySchema = z.object({
+  status: z
+    .enum(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'])
+    .optional(),
+  search: z.string().trim().max(100).regex(/^[a-zA-Z0-9@._+\- ]*$/).optional().default(''),
+})
+
+const orderStatusSchema = z.object({
+  status: z.enum(['confirmed', 'processing', 'shipped', 'delivered', 'cancelled']),
+})
+
 function sendValidationError(response, result) {
   response.status(400).json({
     error: 'The request data is invalid',
@@ -189,6 +200,112 @@ adminRouter.get('/inventory', authenticateUser, requireStaffRole, async (_reques
 
   response.json({ inventory: data })
 })
+
+adminRouter.get('/orders', authenticateUser, requireStaffRole, async (request, response) => {
+  const parsed = orderQuerySchema.safeParse(request.query)
+  if (!parsed.success) {
+    sendValidationError(response, parsed)
+    return
+  }
+
+  let query = getSupabaseAdmin()
+    .from('orders')
+    .select(`
+      id, order_number, customer_email, status, payment_status, currency,
+      grand_total, placed_at, created_at,
+      items:order_items(id)
+    `)
+    .order('created_at', { ascending: false })
+    .limit(100)
+
+  if (parsed.data.status) {
+    query = query.eq('status', parsed.data.status)
+  }
+
+  if (parsed.data.search) {
+    const term = `%${parsed.data.search}%`
+    query = query.or(`order_number.ilike.${term},customer_email.ilike.${term}`)
+  }
+
+  const { data, error } = await query
+  if (error) {
+    sendDatabaseError(response, error, 'Orders could not be loaded')
+    return
+  }
+
+  response.json({
+    orders: data.map(({ items, ...order }) => ({ ...order, itemCount: items.length })),
+  })
+})
+
+adminRouter.get('/orders/:orderId', authenticateUser, requireStaffRole, async (request, response) => {
+  const orderId = z.uuid().safeParse(request.params.orderId)
+  if (!orderId.success) {
+    response.status(400).json({ error: 'The order identifier is invalid' })
+    return
+  }
+
+  const { data, error } = await getSupabaseAdmin()
+    .from('orders')
+    .select(`
+      id, order_number, customer_email, status, payment_status, currency,
+      subtotal, discount_total, shipping_total, tax_total, grand_total,
+      shipping_address, notes, placed_at, created_at, updated_at,
+      items:order_items(
+        id, product_name, variant_name, sku, quantity, unit_price, line_total
+      )
+    `)
+    .eq('id', orderId.data)
+    .maybeSingle()
+
+  if (error) {
+    sendDatabaseError(response, error, 'The order could not be loaded')
+    return
+  }
+
+  if (!data) {
+    response.status(404).json({ error: 'Order not found' })
+    return
+  }
+
+  response.json({ order: data })
+})
+
+adminRouter.patch(
+  '/orders/:orderId/status',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const orderId = z.uuid().safeParse(request.params.orderId)
+    const parsed = orderStatusSchema.safeParse(request.body)
+
+    if (!orderId.success) {
+      response.status(400).json({ error: 'The order identifier is invalid' })
+      return
+    }
+
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+
+    const { data, error } = await getSupabaseAdmin().rpc('transition_order_status', {
+      p_actor_id: request.auth.user.id,
+      p_next_status: parsed.data.status,
+      p_order_id: orderId.data,
+    })
+
+    if (error) {
+      const transitionConflict = error.code === 'P0001' || error.code === '23514'
+      response.status(transitionConflict ? 409 : 500).json({
+        error: transitionConflict ? error.message : 'The order status could not be updated',
+      })
+      return
+    }
+
+    response.json({ order: data[0] })
+  },
+)
 
 adminRouter.post(
   '/inventory/:variantId/adjustments',

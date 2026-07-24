@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProductsPage from './pages/ProductsPage.jsx'
 import InventoryPage from './pages/InventoryPage.jsx'
+import OrdersPage from './pages/OrdersPage.jsx'
 import SetupRequiredPage from './pages/SetupRequiredPage.jsx'
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="inventory" element={<InventoryPage />} />
+          <Route path="orders" element={<OrdersPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

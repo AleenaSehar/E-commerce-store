@@ -102,6 +102,9 @@ E-commerce-store/
 - Cart totals and availability-aware quantity limits
 - Required-field indicators, phone dial-code selection, and Pakistan region/city suggestions
 - Pending-order confirmation with a server-generated order number
+- Guest order tracking by order number and matching checkout email
+- Customer fulfillment timeline for pending through delivered orders
+- Copyable checkout order number and up to five recent order references stored on the same device
 - Responsive layout
 - Not-found handling
 
@@ -118,7 +121,9 @@ E-commerce-store/
 - Product status and featured-placement controls for managers and administrators
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
-- Navigation placeholders for orders and staff
+- Searchable order list and operational order detail views
+- Controlled manager/admin fulfillment transitions
+- Navigation placeholder for staff management
 
 ## API foundation
 
@@ -144,6 +149,9 @@ E-commerce-store/
 - Guest order endpoint at `POST /api/checkout/orders`
 - Server-authoritative prices, stock checks, and checkout validation
 - Cached Pakistan region and city suggestion endpoints backed by CountriesNow
+- Staff order list and detail endpoints under `GET /api/admin/orders`
+- Manager/admin status transitions at `PATCH /api/admin/orders/:orderId/status`
+- Privacy-preserving guest tracking at `POST /api/orders/track`
 
 ## Supabase setup
 
@@ -205,6 +213,7 @@ The initial migration defines:
 - Append-only administrative audit logs
 - Atomic server-only inventory adjustments that update stock and append ledger and audit records together
 - Atomic guest order creation with immutable item snapshots and inventory reservations
+- Enforced order lifecycle transitions that release cancelled reservations and deduct shipped stock
 - Automatic profile creation, timestamps, and order numbers
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.

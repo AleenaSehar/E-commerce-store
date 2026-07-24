@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useCart } from '../context/cart-context.js'
 import { apiRequest } from '../lib/api.js'
+import { rememberOrder } from '../lib/recentOrders.js'
 
 const initialForm = {
   email: '', recipientName: '', dialCode: '+92', phone: '', line1: '', line2: '',
@@ -43,6 +44,7 @@ export default function CheckoutPage() {
   const [locationMessage, setLocationMessage] = useState('')
   const [citiesLoading, setCitiesLoading] = useState(false)
   const [citySuggestionsOpen, setCitySuggestionsOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -160,6 +162,11 @@ export default function CheckoutPage() {
         }),
       })
       setOrder(data.order)
+      rememberOrder({
+        orderNumber: data.order.orderNumber,
+        email: form.email.trim().toLowerCase(),
+        placedAt: new Date().toISOString(),
+      })
       clearCart()
     } catch (requestError) {
       setError(requestError.message)
@@ -173,9 +180,19 @@ export default function CheckoutPage() {
       <section className="page-width empty-state order-success">
         <p className="eyebrow">Order received</p>
         <h1>Thank you. We have reserved your selection.</h1>
-        <p>Order <strong>{order.orderNumber}</strong> · ${order.grandTotal.toFixed(2)} USD</p>
+        <p className="confirmed-order-number">
+          Order <strong>{order.orderNumber}</strong>
+          <button type="button" onClick={async () => {
+            await navigator.clipboard.writeText(order.orderNumber)
+            setCopied(true)
+          }}>{copied ? 'Copied' : 'Copy number'}</button>
+        </p>
+        <p>${order.grandTotal.toFixed(2)} USD</p>
         <p>Payment is still pending. No online payment has been collected in this development version.</p>
-        <Link className="primary-link" to="/">Continue shopping</Link>
+        <div className="order-success-actions">
+          <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: form.email }} to="/track-order">Track this order</Link>
+          <Link className="secondary-link" to="/">Continue shopping</Link>
+        </div>
       </section>
     )
   }

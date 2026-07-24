@@ -5,7 +5,7 @@ const navigation = [
   { label: 'Overview', to: '/' },
   { label: 'Products', to: '/products' },
   { label: 'Inventory', to: '/inventory' },
-  { label: 'Orders', to: '/orders', disabled: true },
+  { label: 'Orders', to: '/orders' },
   { label: 'Team', to: '/team', disabled: true },
 ]
 

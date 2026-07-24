@@ -6,6 +6,7 @@ import { adminRouter } from './routes/admin.js'
 import { catalogRouter } from './routes/catalog.js'
 import { checkoutRouter } from './routes/checkout.js'
 import { locationsRouter } from './routes/locations.js'
+import { ordersRouter } from './routes/orders.js'
 
 export function createApp() {
   const app = express()
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/catalog', catalogRouter)
   app.use('/api/checkout', checkoutRouter)
   app.use('/api/locations', locationsRouter)
+  app.use('/api/orders', ordersRouter)
   app.use('/api/admin', adminRouter)
   app.use(notFoundHandler)
   app.use(errorHandler)
