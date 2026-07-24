@@ -1,4 +1,6 @@
 export default function ProductCard({ product, onSelect }) {
+  const isAvailable = product.availableQuantity > 0 && product.defaultVariant
+
   return (
     <article className="product-card">
       <button
@@ -15,7 +17,12 @@ export default function ProductCard({ product, onSelect }) {
           <p>{product.description}</p>
         </div>
         <div className="product-actions">
-          <strong>${product.price.toFixed(2)}</strong>
+          <div>
+            <strong>{product.price === null ? 'Unavailable' : `$${product.price.toFixed(2)}`}</strong>
+            <span className={`availability ${isAvailable ? 'in-stock' : 'sold-out'}`}>
+              {isAvailable ? `${product.availableQuantity} available` : 'Sold out'}
+            </span>
+          </div>
           <button type="button" onClick={() => onSelect(product)}>
             View product
           </button>

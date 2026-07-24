@@ -1,9 +1,10 @@
 import { Link, NavLink } from 'react-router-dom'
-import { categories } from '../data/catalog.js'
 import { useCart } from '../context/cart-context.js'
+import { useCatalog } from '../context/catalog-context.js'
 
 export default function Header() {
   const { itemCount } = useCart()
+  const { categories } = useCatalog()
 
   return (
     <header className="site-header">
@@ -18,13 +19,14 @@ export default function Header() {
               {category.name}
             </NavLink>
           ))}
+          <NavLink to="/track-order">Track order</NavLink>
         </nav>
 
-        <div className="cart-summary" aria-label={`${itemCount} items in cart`}>
+        <Link className="cart-summary" to="/cart" aria-label={`${itemCount} items in cart`}>
           <span aria-hidden="true">🛒</span>
           <span>Cart</span>
           <strong>{itemCount}</strong>
-        </div>
+        </Link>
       </div>
     </header>
   )

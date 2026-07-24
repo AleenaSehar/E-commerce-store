@@ -4,7 +4,7 @@ Soleil & Sage is a multi-application commerce project for fashion, footwear, and
 
 ## Repository status
 
-The project is in active development. The storefront prototype is functional, and the authenticated admin portal now provides live product visibility controls, inventory levels, stock adjustments, and movement history through the secured API.
+The project is in active development. The storefront reads its active catalog and availability from the public API, while the authenticated admin portal provides product visibility controls, inventory levels, stock adjustments, and movement history.
 
 ## Tech stack
 
@@ -92,10 +92,19 @@ E-commerce-store/
 ## Current customer features
 
 - Home page with category navigation
-- Category pages generated from shared product data
+- API-backed active category navigation and category pages
 - Reusable product cards
 - Accessible product detail dialog
-- Shared cart count across storefront routes
+- Live variant pricing and sellable availability
+- Sold-out protection and real variant identifiers in cart entries
+- Loading, retry, empty, and not-found catalog states
+- Persistent local cart with quantity controls and removal
+- Cart totals and availability-aware quantity limits
+- Required-field indicators, phone dial-code selection, and Pakistan region/city suggestions
+- Pending-order confirmation with a server-generated order number
+- Guest order tracking by order number and matching checkout email
+- Customer fulfillment timeline for pending through delivered orders
+- Copyable checkout order number and up to five recent order references stored on the same device
 - Responsive layout
 - Not-found handling
 
@@ -112,7 +121,9 @@ E-commerce-store/
 - Product status and featured-placement controls for managers and administrators
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
-- Navigation placeholders for orders and staff
+- Searchable order list and operational order detail views
+- Controlled manager/admin fulfillment transitions
+- Navigation placeholder for staff management
 
 ## API foundation
 
@@ -131,6 +142,16 @@ E-commerce-store/
 - Product reads and manager/admin updates under `GET/PATCH /api/admin/products`
 - Inventory reads and append-only movement history endpoints
 - Atomic stock adjustment endpoint with role checks, validation, and audit records
+- Public active-category endpoint at `GET /api/catalog/categories`
+- Public category products at `GET /api/catalog/categories/:categorySlug`
+- Public active-product detail at `GET /api/catalog/products/:productSlug`
+- Publishable-key Supabase client backed by Row Level Security for public catalog reads
+- Guest order endpoint at `POST /api/checkout/orders`
+- Server-authoritative prices, stock checks, and checkout validation
+- Cached Pakistan region and city suggestion endpoints backed by CountriesNow
+- Staff order list and detail endpoints under `GET /api/admin/orders`
+- Manager/admin status transitions at `PATCH /api/admin/orders/:orderId/status`
+- Privacy-preserving guest tracking at `POST /api/orders/track`
 
 ## Supabase setup
 
@@ -161,6 +182,14 @@ VITE_API_URL=http://localhost:4000
 
 Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
 
+Configure the storefront API origin by copying `apps/storefront/.env.example` to `apps/storefront/.env` when the API is not running at its default local URL:
+
+```text
+VITE_API_URL=http://localhost:4000
+```
+
+The storefront never receives a Supabase secret. Its catalog requests go through the public API, which queries Supabase with the publishable key and remains constrained by Row Level Security.
+
 After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
 
 ```bash
@@ -183,9 +212,13 @@ The initial migration defines:
 - Orders and immutable order-item snapshots
 - Append-only administrative audit logs
 - Atomic server-only inventory adjustments that update stock and append ledger and audit records together
+- Atomic guest order creation with immutable item snapshots and inventory reservations
+- Enforced order lifecycle transitions that release cancelled reservations and deduct shipped stock
 - Automatic profile creation, timestamps, and order numbers
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
+
+Public catalog availability is limited to the generated `available_quantity` column for active products and variants. On-hand quantities, reservations, thresholds, inactive inventory, and stock history remain private.
 
 The migrations also grant the `service_role` only the table operations required by the current API. This is necessary when a hosted project is created with automatic table exposure disabled; it does not grant additional access to browser roles.
 
@@ -247,11 +280,11 @@ Feature branches should be created from the latest `develop` only when their imp
 
 ## Current limitations
 
-- Customer-facing product and category data still live inside the storefront
 - Product creation, variant editing, category editing, and product image uploads are not implemented
 - The API requires local server-side Supabase credentials
-- Cart state is not persisted after refresh
-- There is no checkout or order flow
+- Online payment collection is not implemented; new checkout orders remain payment-pending
+- Shipping rates, tax calculation, discounts, and transactional order email are not implemented
+- Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet
 - Product visuals are temporary local placeholders
 - Automated tests are not configured
