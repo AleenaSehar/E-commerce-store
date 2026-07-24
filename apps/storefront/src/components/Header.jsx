@@ -21,11 +21,11 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="cart-summary" aria-label={`${itemCount} items in cart`}>
+        <Link className="cart-summary" to="/cart" aria-label={`${itemCount} items in cart`}>
           <span aria-hidden="true">🛒</span>
           <span>Cart</span>
           <strong>{itemCount}</strong>
-        </div>
+        </Link>
       </div>
     </header>
   )

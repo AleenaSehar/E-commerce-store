@@ -28,6 +28,7 @@ export default function ProductDialog({ product, onClose }) {
       variantId: product.defaultVariant.id,
       sku: product.defaultVariant.sku,
       variantName: product.defaultVariant.name,
+      availableQuantity: product.defaultVariant.availableQuantity,
     })
     dialogRef.current.close()
   }
