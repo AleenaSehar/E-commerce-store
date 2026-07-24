@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useCart } from '../context/cart-context.js'
 import { apiRequest } from '../lib/api.js'
 import { rememberOrder } from '../lib/recentOrders.js'
+import { useAuth } from '../auth/auth-context.js'
 
 const initialForm = {
   email: '', recipientName: '', dialCode: '+92', phone: '', line1: '', line2: '',
@@ -35,6 +36,7 @@ function FieldLabel({ children, optional = false }) {
 
 export default function CheckoutPage() {
   const { clearCart, items, subtotal } = useCart()
+  const { session, user } = useAuth()
   const [form, setForm] = useState(initialForm)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -146,10 +148,12 @@ export default function CheckoutPage() {
     setError('')
 
     try {
+      const checkoutEmail = user?.email || form.email
       const data = await apiRequest('/api/checkout/orders', {
         method: 'POST',
+        headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
         body: JSON.stringify({
-          email: form.email,
+          email: checkoutEmail,
           items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
           shippingAddress: {
             recipientName: form.recipientName,
@@ -164,7 +168,7 @@ export default function CheckoutPage() {
       setOrder(data.order)
       rememberOrder({
         orderNumber: data.order.orderNumber,
-        email: form.email.trim().toLowerCase(),
+        email: checkoutEmail.trim().toLowerCase(),
         placedAt: new Date().toISOString(),
       })
       clearCart()
@@ -190,7 +194,7 @@ export default function CheckoutPage() {
         <p>${order.grandTotal.toFixed(2)} USD</p>
         <p>Payment is still pending. No online payment has been collected in this development version.</p>
         <div className="order-success-actions">
-          <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: form.email }} to="/track-order">Track this order</Link>
+          <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: user?.email || form.email }} to="/track-order">Track this order</Link>
           <Link className="secondary-link" to="/">Continue shopping</Link>
         </div>
       </section>
@@ -203,7 +207,7 @@ export default function CheckoutPage() {
       <div className="section-heading"><div><p className="eyebrow">Secure checkout</p><h2>Delivery details</h2></div><p>Payment integration will follow in a later phase.</p></div>
       <form className="checkout-layout" onSubmit={(event) => void placeOrder(event)}>
         <div className="checkout-fields">
-          <label><FieldLabel>Email</FieldLabel><input required name="email" type="email" autoComplete="email" value={form.email} onChange={updateField} /></label>
+          <label><FieldLabel>Email</FieldLabel><input required readOnly={Boolean(user)} name="email" type="email" autoComplete="email" value={user?.email || form.email} onChange={updateField} />{user && <small>Connected to your signed-in account</small>}</label>
           <label><FieldLabel>Recipient name</FieldLabel><input required name="recipientName" autoComplete="name" value={form.recipientName} onChange={updateField} /></label>
           <label>
             <FieldLabel>Phone</FieldLabel>

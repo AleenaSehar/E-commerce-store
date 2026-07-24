@@ -105,6 +105,12 @@ E-commerce-store/
 - Guest order tracking by order number and matching checkout email
 - Customer fulfillment timeline for pending through delivered orders
 - Copyable checkout order number and up to five recent order references stored on the same device
+- Supabase email/password customer signup, sign-in, persistent sessions, and sign-out
+- Password visibility control across customer signup and sign-in
+- Polished primary and secondary account actions across authentication states
+- Authenticated checkout ownership while preserving guest checkout
+- Protected My Orders history with item summaries and direct tracking links
+- Consistent responsive account and empty-state actions with accessible focus states
 - Responsive layout
 - Not-found handling
 
@@ -152,6 +158,8 @@ E-commerce-store/
 - Staff order list and detail endpoints under `GET /api/admin/orders`
 - Manager/admin status transitions at `PATCH /api/admin/orders/:orderId/status`
 - Privacy-preserving guest tracking at `POST /api/orders/track`
+- Authenticated customer order history at `GET /api/orders/mine`
+- Optional checkout bearer tokens that attach orders to the verified customer profile
 
 ## Supabase setup
 
@@ -182,13 +190,17 @@ VITE_API_URL=http://localhost:4000
 
 Only the publishable key belongs in the Vite application. Never add `SUPABASE_SECRET_KEY` to an admin or storefront environment variable.
 
-Configure the storefront API origin by copying `apps/storefront/.env.example` to `apps/storefront/.env` when the API is not running at its default local URL:
+Configure the storefront by copying `apps/storefront/.env.example` to `apps/storefront/.env`. The Supabase publishable values enable customer accounts; the API URL can retain its local default:
 
 ```text
 VITE_API_URL=http://localhost:4000
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-The storefront never receives a Supabase secret. Its catalog requests go through the public API, which queries Supabase with the publishable key and remains constrained by Row Level Security.
+The storefront never receives a Supabase secret. Customer authentication uses the publishable key, while checkout and account-order requests go through the API. Order ownership is derived only from a verified bearer token, never from a browser-supplied user ID.
+
+For local email confirmation redirects, add `http://localhost:5173/**` under Supabase **Authentication → URL Configuration → Redirect URLs**. Keep email confirmation enabled for production. If confirmation is enabled locally, a newly registered customer must use the confirmation email before signing in.
 
 After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
 

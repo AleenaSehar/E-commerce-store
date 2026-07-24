@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from '../database/supabase.js'
 
 export const staffRoles = ['inventory_staff', 'manager', 'admin']
 
-function getBearerToken(authorizationHeader) {
+export function getBearerToken(authorizationHeader) {
   if (!authorizationHeader) {
     return null
   }
@@ -14,6 +14,29 @@ function getBearerToken(authorizationHeader) {
   }
 
   return token
+}
+
+export async function resolveOptionalUser(request, response, next) {
+  const token = getBearerToken(request.get('authorization'))
+
+  if (!token) {
+    request.auth = null
+    next()
+    return
+  }
+
+  const {
+    data: { user },
+    error,
+  } = await getSupabaseAdmin().auth.getUser(token)
+
+  if (error || !user) {
+    response.status(401).json({ error: 'The authentication token is invalid or expired' })
+    return
+  }
+
+  request.auth = { token, user }
+  next()
 }
 
 export async function authenticateUser(request, response, next) {
