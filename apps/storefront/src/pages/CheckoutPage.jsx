@@ -1,0 +1,266 @@
+import { useEffect, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { useCart } from '../context/cart-context.js'
+import { apiRequest } from '../lib/api.js'
+
+const initialForm = {
+  email: '', recipientName: '', dialCode: '+92', phone: '', line1: '', line2: '',
+  city: '', region: '', postalCode: '', notes: '',
+}
+
+const countries = [
+  { code: 'PK', name: 'Pakistan', dialCode: '+92', flag: '🇵🇰' },
+  { code: 'AE', name: 'United Arab Emirates', dialCode: '+971', flag: '🇦🇪' },
+  { code: 'SA', name: 'Saudi Arabia', dialCode: '+966', flag: '🇸🇦' },
+  { code: 'IN', name: 'India', dialCode: '+91', flag: '🇮🇳' },
+  { code: 'GB', name: 'United Kingdom', dialCode: '+44', flag: '🇬🇧' },
+  { code: 'US', name: 'United States', dialCode: '+1', flag: '🇺🇸' },
+  { code: 'CA', name: 'Canada', dialCode: '+1', flag: '🇨🇦' },
+  { code: 'AU', name: 'Australia', dialCode: '+61', flag: '🇦🇺' },
+]
+
+function FieldLabel({ children, optional = false }) {
+  return (
+    <span className="field-label">
+      {children}
+      {optional ? (
+        <span className="optional-label">Optional</span>
+      ) : (
+        <span className="required-mark" aria-hidden="true">*</span>
+      )}
+    </span>
+  )
+}
+
+export default function CheckoutPage() {
+  const { clearCart, items, subtotal } = useCart()
+  const [form, setForm] = useState(initialForm)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [order, setOrder] = useState(null)
+  const [regions, setRegions] = useState([])
+  const [cities, setCities] = useState([])
+  const [locationMessage, setLocationMessage] = useState('')
+  const [citiesLoading, setCitiesLoading] = useState(false)
+  const [citySuggestionsOpen, setCitySuggestionsOpen] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setCitiesLoading(true)
+      try {
+        const data = await apiRequest('/api/locations/regions', {
+          signal: controller.signal,
+        })
+        setRegions(data.regions)
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') {
+          setLocationMessage('Region suggestions are unavailable; you can still type your region.')
+        }
+      }
+    }, 0)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [])
+
+  useEffect(() => {
+    const matchedRegion = regions.find(
+      (region) => region.toLocaleLowerCase() === form.region.trim().toLocaleLowerCase(),
+    )
+
+    if (!matchedRegion) {
+      return undefined
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await apiRequest(
+          `/api/locations/cities?region=${encodeURIComponent(matchedRegion)}`,
+          { signal: controller.signal },
+        )
+        setCities(data.cities)
+        setLocationMessage(
+          data.cities.length === 0
+            ? 'City suggestions are unavailable; you can enter the city manually.'
+            : '',
+        )
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') {
+          setCities([])
+          setLocationMessage('City suggestions are unavailable; you can enter the city manually.')
+        }
+      } finally {
+        setCitiesLoading(false)
+      }
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [form.region, regions])
+
+  if (items.length === 0 && !order) {
+    return <Navigate replace to="/cart" />
+  }
+
+  function updateField(event) {
+    const { name, value } = event.target
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === 'region' && { city: '' }),
+    }))
+
+    if (name === 'region') {
+      setCities([])
+      setLocationMessage('')
+      setCitySuggestionsOpen(false)
+    }
+  }
+
+  const normalizedCityQuery = form.city.trim().toLocaleLowerCase()
+  const citySuggestions = cities
+    .filter((city) => city.toLocaleLowerCase().includes(normalizedCityQuery))
+    .sort((first, second) => {
+      const firstStartsWith = first.toLocaleLowerCase().startsWith(normalizedCityQuery)
+      const secondStartsWith = second.toLocaleLowerCase().startsWith(normalizedCityQuery)
+      return Number(secondStartsWith) - Number(firstStartsWith) || first.localeCompare(second)
+    })
+    .slice(0, 8)
+
+  function selectCity(city) {
+    setForm((current) => ({ ...current, city }))
+    setCitySuggestionsOpen(false)
+  }
+
+  async function placeOrder(event) {
+    event.preventDefault()
+    setSubmitting(true)
+    setError('')
+
+    try {
+      const data = await apiRequest('/api/checkout/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: form.email,
+          items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+          shippingAddress: {
+            recipientName: form.recipientName,
+            phone: `${form.dialCode} ${form.phone.trim().replace(/^0+/, '')}`,
+            line1: form.line1,
+            line2: form.line2, city: form.city, region: form.region,
+            postalCode: form.postalCode, countryCode: 'PK',
+          },
+          notes: form.notes,
+        }),
+      })
+      setOrder(data.order)
+      clearCart()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (order) {
+    return (
+      <section className="page-width empty-state order-success">
+        <p className="eyebrow">Order received</p>
+        <h1>Thank you. We have reserved your selection.</h1>
+        <p>Order <strong>{order.orderNumber}</strong> · ${order.grandTotal.toFixed(2)} USD</p>
+        <p>Payment is still pending. No online payment has been collected in this development version.</p>
+        <Link className="primary-link" to="/">Continue shopping</Link>
+      </section>
+    )
+  }
+
+  return (
+    <section className="page-width section checkout-page">
+      <Link className="back-link" to="/cart">← Back to cart</Link>
+      <div className="section-heading"><div><p className="eyebrow">Secure checkout</p><h2>Delivery details</h2></div><p>Payment integration will follow in a later phase.</p></div>
+      <form className="checkout-layout" onSubmit={(event) => void placeOrder(event)}>
+        <div className="checkout-fields">
+          <label><FieldLabel>Email</FieldLabel><input required name="email" type="email" autoComplete="email" value={form.email} onChange={updateField} /></label>
+          <label><FieldLabel>Recipient name</FieldLabel><input required name="recipientName" autoComplete="name" value={form.recipientName} onChange={updateField} /></label>
+          <label>
+            <FieldLabel>Phone</FieldLabel>
+            <span className="phone-input-group">
+              <select aria-label="Phone country code" name="dialCode" value={form.dialCode} onChange={updateField}>
+                {countries.map((country) => (
+                  <option key={`${country.code}-${country.dialCode}`} value={country.dialCode}>
+                    {country.flag} {country.dialCode}
+                  </option>
+                ))}
+              </select>
+              <input required name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="300 1234567" value={form.phone} onChange={updateField} />
+            </span>
+          </label>
+          <label>
+            <FieldLabel>Region / province</FieldLabel>
+            <input required list="region-options" name="region" autoComplete="address-level1" placeholder="Start typing a region" value={form.region} onChange={updateField} />
+            <datalist id="region-options">{regions.map((region) => <option key={region} value={region} />)}</datalist>
+          </label>
+          <label>
+            <FieldLabel>City</FieldLabel>
+            <span className="city-autocomplete">
+              <input
+                required
+                aria-autocomplete="list"
+                aria-controls="city-suggestions"
+                aria-expanded={citySuggestionsOpen}
+                name="city"
+                autoComplete="off"
+                placeholder={form.region ? 'Start typing a city' : 'Select a region first'}
+                value={form.city}
+                onChange={(event) => {
+                  updateField(event)
+                  setCitySuggestionsOpen(true)
+                }}
+                onFocus={() => setCitySuggestionsOpen(true)}
+                onBlur={() => window.setTimeout(() => setCitySuggestionsOpen(false), 120)}
+              />
+              {citySuggestionsOpen && form.region && (
+                <span className="autocomplete-menu" id="city-suggestions" role="listbox">
+                  {citiesLoading && <span className="autocomplete-status">Loading cities…</span>}
+                  {!citiesLoading && citySuggestions.map((city) => (
+                    <button
+                      key={city}
+                      role="option"
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => selectCity(city)}
+                    >
+                      {city}
+                    </button>
+                  ))}
+                  {!citiesLoading && citySuggestions.length === 0 && (
+                    <span className="autocomplete-status">No match — keep typing to enter manually</span>
+                  )}
+                </span>
+              )}
+            </span>
+          </label>
+          {locationMessage && <p className="location-message wide-field">{locationMessage}</p>}
+          <label className="wide-field"><FieldLabel>Address line 1</FieldLabel><input required name="line1" autoComplete="address-line1" value={form.line1} onChange={updateField} /></label>
+          <label className="wide-field"><FieldLabel optional>Address line 2</FieldLabel><input name="line2" autoComplete="address-line2" value={form.line2} onChange={updateField} /></label>
+          <label><FieldLabel optional>Postal code</FieldLabel><input name="postalCode" autoComplete="postal-code" value={form.postalCode} onChange={updateField} /></label>
+          <div className="delivery-country"><span>Shipping country</span><strong>🇵🇰 Pakistan</strong></div>
+          <label className="wide-field"><FieldLabel optional>Order notes</FieldLabel><textarea name="notes" rows="3" value={form.notes} onChange={updateField} /></label>
+        </div>
+        <aside className="order-summary checkout-summary">
+          <p className="eyebrow">Review</p>
+          {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>${(item.price * item.quantity).toFixed(2)}</strong></div>)}
+          <div className="summary-total"><span>Estimated total</span><strong>${subtotal.toFixed(2)}</strong></div>
+          {error && <p className="checkout-error">{error}</p>}
+          <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>
+        </aside>
+      </form>
+    </section>
+  )
+}

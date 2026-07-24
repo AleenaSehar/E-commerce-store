@@ -98,7 +98,10 @@ E-commerce-store/
 - Live variant pricing and sellable availability
 - Sold-out protection and real variant identifiers in cart entries
 - Loading, retry, empty, and not-found catalog states
-- Shared cart count across storefront routes
+- Persistent local cart with quantity controls and removal
+- Cart totals and availability-aware quantity limits
+- Required-field indicators, phone dial-code selection, and Pakistan region/city suggestions
+- Pending-order confirmation with a server-generated order number
 - Responsive layout
 - Not-found handling
 
@@ -138,6 +141,9 @@ E-commerce-store/
 - Public category products at `GET /api/catalog/categories/:categorySlug`
 - Public active-product detail at `GET /api/catalog/products/:productSlug`
 - Publishable-key Supabase client backed by Row Level Security for public catalog reads
+- Guest order endpoint at `POST /api/checkout/orders`
+- Server-authoritative prices, stock checks, and checkout validation
+- Cached Pakistan region and city suggestion endpoints backed by CountriesNow
 
 ## Supabase setup
 
@@ -198,6 +204,7 @@ The initial migration defines:
 - Orders and immutable order-item snapshots
 - Append-only administrative audit logs
 - Atomic server-only inventory adjustments that update stock and append ledger and audit records together
+- Atomic guest order creation with immutable item snapshots and inventory reservations
 - Automatic profile creation, timestamps, and order numbers
 
 All exposed tables have Row Level Security enabled. Public visitors can only read active catalog records, customers can only read their own profile, addresses, and orders, and staff reads are restricted by database roles. Privileged catalog and inventory mutations are intentionally reserved for the server API.
@@ -266,8 +273,9 @@ Feature branches should be created from the latest `develop` only when their imp
 
 - Product creation, variant editing, category editing, and product image uploads are not implemented
 - The API requires local server-side Supabase credentials
-- Cart state is not persisted after refresh
-- There is no checkout or order flow
+- Online payment collection is not implemented; new checkout orders remain payment-pending
+- Shipping rates, tax calculation, discounts, and transactional order email are not implemented
+- Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet
 - Product visuals are temporary local placeholders
 - Automated tests are not configured

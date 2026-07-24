@@ -1,9 +1,13 @@
 const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')
 
-export async function catalogRequest(path, signal) {
-  const response = await fetch(`${apiBaseUrl}/api/catalog${path}`, {
-    headers: { Accept: 'application/json' },
-    signal,
+export async function apiRequest(path, options = {}) {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(options.body && { 'Content-Type': 'application/json' }),
+      ...options.headers,
+    },
   })
   const payload = await response.json().catch(() => ({}))
 
@@ -14,4 +18,8 @@ export async function catalogRequest(path, signal) {
   }
 
   return payload
+}
+
+export function catalogRequest(path, signal) {
+  return apiRequest(`/api/catalog${path}`, { signal })
 }
