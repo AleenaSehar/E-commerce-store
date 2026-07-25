@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useCart } from '../context/cart-context.js'
+import { formatMoney } from '../lib/money.js'
 
 export default function ProductDialog({ product, onClose }) {
   const dialogRef = useRef(null)
@@ -51,7 +52,7 @@ export default function ProductDialog({ product, onClose }) {
       <p>{product.description}</p>
       <div className="dialog-actions">
         <div>
-          <strong>{product.price === null ? 'Unavailable' : `$${product.price.toFixed(2)}`}</strong>
+          <strong>{product.price === null ? 'Unavailable' : formatMoney(product.price, product.currency)}</strong>
           <span className={`availability ${isAvailable ? 'in-stock' : 'sold-out'}`}>
             {isAvailable ? `${product.availableQuantity} available` : 'Sold out'}
           </span>

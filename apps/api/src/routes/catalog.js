@@ -37,6 +37,7 @@ function serializeProduct(product) {
         sku: variant.sku,
         name: variant.name,
         price: Number(variant.price),
+        currency: 'PKR',
         compareAtPrice:
           variant.compare_at_price === null ? null : Number(variant.compare_at_price),
         attributes: variant.attributes,
@@ -57,6 +58,7 @@ function serializeProduct(product) {
     variants,
     defaultVariant: defaultVariant || null,
     price: defaultVariant?.price ?? null,
+    currency: 'PKR',
     icon: defaultVariant?.attributes?.icon || '✦',
     availableQuantity: variants.reduce(
       (total, variant) => total + variant.availableQuantity,

@@ -1,3 +1,5 @@
+import { formatMoney } from '../lib/money.js'
+
 export default function ProductCard({ product, onSelect }) {
   const isAvailable = product.availableQuantity > 0 && product.defaultVariant
 
@@ -18,7 +20,7 @@ export default function ProductCard({ product, onSelect }) {
         </div>
         <div className="product-actions">
           <div>
-            <strong>{product.price === null ? 'Unavailable' : `$${product.price.toFixed(2)}`}</strong>
+            <strong>{product.price === null ? 'Unavailable' : formatMoney(product.price, product.currency)}</strong>
             <span className={`availability ${isAvailable ? 'in-stock' : 'sold-out'}`}>
               {isAvailable ? `${product.availableQuantity} available` : 'Sold out'}
             </span>

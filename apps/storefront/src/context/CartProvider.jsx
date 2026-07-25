@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CartContext } from './cart-context.js'
 
-const storageKey = 'soleil-and-sage-cart-v1'
+const storageKey = 'soleil-and-sage-cart-v2'
 
 function loadStoredItems() {
   try {
@@ -47,6 +47,7 @@ export default function CartProvider({ children }) {
           sku: product.sku,
           icon: product.icon,
           price: product.price,
+          currency: product.currency,
           availableQuantity: product.availableQuantity,
           quantity: 1,
         },

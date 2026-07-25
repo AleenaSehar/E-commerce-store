@@ -12,8 +12,13 @@ const nextStatuses = {
   refunded: [],
 }
 
-function money(value, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(value))
+function money(value, currency = 'PKR') {
+  return new Intl.NumberFormat(currency === 'PKR' ? 'en-PK' : 'en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: currency === 'PKR' ? 'narrowSymbol' : 'symbol',
+    maximumFractionDigits: currency === 'PKR' ? 0 : 2,
+  }).format(Number(value))
 }
 
 function OrderDetail({ canManage, onChanged, order, session }) {

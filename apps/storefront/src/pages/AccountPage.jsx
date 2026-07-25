@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context.js'
 import { apiRequest } from '../lib/api.js'
-
-const money = (value, currency) => new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency,
-}).format(Number(value))
+import { formatMoney } from '../lib/money.js'
 
 export default function AccountPage() {
   const { loading: authLoading, session, signOut, user } = useAuth()
@@ -49,7 +45,7 @@ export default function AccountPage() {
             <article className="customer-order-card" key={order.id}>
               <div><strong>{order.order_number}</strong><span>{new Date(order.created_at).toLocaleDateString()}</span></div>
               <span className={`order-status ${order.status}`}>{order.status}</span>
-              <strong>{money(order.grand_total, order.currency)}</strong>
+              <strong>{formatMoney(order.grand_total, order.currency)}</strong>
               <p className="customer-payment-method">Cash on delivery · {order.payment_status === 'pending' ? 'due on delivery' : order.payment_status}</p>
               <ul>{order.items.map((item) => <li key={item.id}>{item.product_name} · {item.variant_name} × {item.quantity}</li>)}</ul>
               <Link state={{ orderNumber: order.order_number, email: user.email }} to="/track-order">View tracking</Link>
