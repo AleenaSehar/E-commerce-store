@@ -112,6 +112,8 @@ E-commerce-store/
 - Protected My Orders history with item summaries and direct tracking links
 - Idempotent checkout submission with Cash on Delivery selection and confirmation
 - Payment method visibility across checkout, tracking, My Orders, and admin fulfillment
+- PKR-native catalog, cart, checkout, and new-order snapshots
+- Historical order totals remain formatted in their original stored currency
 - Consistent responsive account and empty-state actions with accessible focus states
 - Responsive layout
 - Not-found handling
@@ -165,6 +167,7 @@ E-commerce-store/
 - Server-enforced checkout attempt identifiers that prevent duplicate retry orders
 - Provider-neutral payment method storage with Cash on Delivery enabled
 - Immutable append-only audit events for checkout payment-method selection
+- One-time PKR catalog migration with a fixed documented development conversion
 
 ## Supabase setup
 
@@ -291,7 +294,10 @@ Planned feature sequence:
 5. `feature/customer-catalog-api`
 6. `feature/cart-and-checkout`
 7. `feature/order-management`
-8. `feature/automated-testing`
+8. `feature/customer-accounts`
+9. `feature/payment-integration`
+10. `feature/pkr-currency`
+11. `feature/automated-testing`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
@@ -300,6 +306,7 @@ Feature branches should be created from the latest `develop` only when their imp
 - Product creation, variant editing, category editing, and product image uploads are not implemented
 - The API requires local server-side Supabase credentials
 - Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
+- JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts
 - Shipping rates, tax calculation, discounts, and transactional order email are not implemented
 - Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet
@@ -308,7 +315,7 @@ Feature branches should be created from the latest `develop` only when their imp
 
 ## Seed catalog
 
-`supabase/seed.sql` reproduces the storefront's three categories, six initial products, base variants, inventory levels, and initial stock ledger entries. Seed data is for local development and testing; it is not automatically deployed unless explicitly included in a database push.
+`supabase/seed.sql` reproduces the storefront's three categories, six initial products, PKR-priced base variants, inventory levels, and initial stock ledger entries. Hosted development catalog prices were converted once at a fixed `1 USD = 280 PKR` factor; this is a data migration, not a live foreign-exchange dependency. Seed data is for local development and testing; it is not automatically deployed unless explicitly included in a database push.
 
 ## License
 

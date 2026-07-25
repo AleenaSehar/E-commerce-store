@@ -4,6 +4,7 @@ import { useCart } from '../context/cart-context.js'
 import { apiRequest } from '../lib/api.js'
 import { rememberOrder } from '../lib/recentOrders.js'
 import { useAuth } from '../auth/auth-context.js'
+import { formatMoney } from '../lib/money.js'
 
 const initialForm = {
   email: '', recipientName: '', dialCode: '+92', phone: '', line1: '', line2: '',
@@ -194,7 +195,7 @@ export default function CheckoutPage() {
             setCopied(true)
           }}>{copied ? 'Copied' : 'Copy number'}</button>
         </p>
-        <p>${order.grandTotal.toFixed(2)} USD</p>
+        <p>{formatMoney(order.grandTotal, order.currency)}</p>
         <p>Payment method: <strong>Cash on delivery</strong>. The amount is due when your order arrives.</p>
         <div className="order-success-actions">
           <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: user?.email || form.email }} to="/track-order">Track this order</Link>
@@ -291,8 +292,8 @@ export default function CheckoutPage() {
         </div>
         <aside className="order-summary checkout-summary">
           <p className="eyebrow">Review</p>
-          {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>${(item.price * item.quantity).toFixed(2)}</strong></div>)}
-          <div className="summary-total"><span>Estimated total</span><strong>${subtotal.toFixed(2)}</strong></div>
+          {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>{formatMoney(item.price * item.quantity, item.currency)}</strong></div>)}
+          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney(subtotal, items[0]?.currency)}</strong></div>
           <div className="summary-payment"><span>Payment</span><strong>Cash on delivery</strong></div>
           {error && <p className="checkout-error">{error}</p>}
           <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>

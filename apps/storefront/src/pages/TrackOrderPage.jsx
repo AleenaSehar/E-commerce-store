@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { apiRequest } from '../lib/api.js'
 import { getRecentOrders, rememberOrder } from '../lib/recentOrders.js'
+import { formatMoney } from '../lib/money.js'
 
 const fulfillmentSteps = ['pending', 'confirmed', 'processing', 'shipped', 'delivered']
 
@@ -81,7 +82,7 @@ export default function TrackOrderPage() {
           <div className="tracking-summary">
             <div><span>Placed</span><strong>{new Date(order.placedAt).toLocaleString()}</strong></div>
             <div><span>Payment</span><strong>{order.paymentMethod === 'cash_on_delivery' && order.paymentStatus === 'pending' ? 'Due on delivery' : order.paymentStatus}</strong></div>
-            <div><span>Total</span><strong>{new Intl.NumberFormat('en-US', { style: 'currency', currency: order.currency }).format(order.grandTotal)}</strong></div>
+            <div><span>Total</span><strong>{formatMoney(order.grandTotal, order.currency)}</strong></div>
           </div>
           <ul className="tracked-items">{order.items.map((item, index) => <li key={`${item.productName}-${index}`}><span>{item.productName} · {item.variantName}</span><strong>× {item.quantity}</strong></li>)}</ul>
         </section>

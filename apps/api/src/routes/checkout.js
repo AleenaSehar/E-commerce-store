@@ -102,7 +102,7 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       orderNumber: order.order_number,
       subtotal: Number(order.subtotal),
       grandTotal: Number(order.grand_total),
-      currency: 'USD',
+      currency: 'PKR',
       status: 'pending',
       paymentMethod: order.payment_method,
       paymentStatus: order.payment_status,
