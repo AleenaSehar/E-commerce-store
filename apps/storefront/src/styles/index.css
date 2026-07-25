@@ -330,6 +330,14 @@ main {
   border-top: 1px solid #e3e7e4;
 }
 
+.customer-payment-method {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #52615c;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
 .customer-order-card > a {
   grid-column: 1 / -1;
   color: #a74c2e;
@@ -795,6 +803,75 @@ main {
   background: white;
   color: #17201d;
   font: inherit;
+}
+
+.payment-methods {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.payment-methods legend {
+  margin-bottom: 10px;
+}
+
+.payment-option,
+.payment-coming-soon {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #ccd7d0;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.payment-option.selected {
+  border-color: #39705b;
+  box-shadow: 0 0 0 2px rgb(57 112 91 / 10%);
+}
+
+.payment-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: #153d2f;
+}
+
+.payment-option > span:nth-child(2),
+.payment-coming-soon > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.payment-option small,
+.payment-coming-soon small {
+  color: #6b7772;
+  font-weight: 500;
+}
+
+.payment-option > span:last-child,
+.payment-coming-soon > span:last-child {
+  color: #a74c2e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.payment-coming-soon {
+  border-style: dashed;
+  background: #f7f7f3;
+  color: #73807a;
+}
+
+.summary-payment {
+  padding-top: 14px;
+  border-top: 1px solid #e2e6e3;
+  color: #52615c;
+  font-size: 0.88rem;
 }
 
 .phone-input-group {

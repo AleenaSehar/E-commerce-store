@@ -37,6 +37,7 @@ function FieldLabel({ children, optional = false }) {
 export default function CheckoutPage() {
   const { clearCart, items, subtotal } = useCart()
   const { session, user } = useAuth()
+  const [checkoutAttemptId] = useState(() => crypto.randomUUID())
   const [form, setForm] = useState(initialForm)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -153,6 +154,7 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
         body: JSON.stringify({
+          checkoutAttemptId,
           email: checkoutEmail,
           items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
           shippingAddress: {
@@ -163,6 +165,7 @@ export default function CheckoutPage() {
             postalCode: form.postalCode, countryCode: 'PK',
           },
           notes: form.notes,
+          paymentMethod: 'cash_on_delivery',
         }),
       })
       setOrder(data.order)
@@ -192,7 +195,7 @@ export default function CheckoutPage() {
           }}>{copied ? 'Copied' : 'Copy number'}</button>
         </p>
         <p>${order.grandTotal.toFixed(2)} USD</p>
-        <p>Payment is still pending. No online payment has been collected in this development version.</p>
+        <p>Payment method: <strong>Cash on delivery</strong>. The amount is due when your order arrives.</p>
         <div className="order-success-actions">
           <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: user?.email || form.email }} to="/track-order">Track this order</Link>
           <Link className="secondary-link" to="/">Continue shopping</Link>
@@ -204,7 +207,7 @@ export default function CheckoutPage() {
   return (
     <section className="page-width section checkout-page">
       <Link className="back-link" to="/cart">← Back to cart</Link>
-      <div className="section-heading"><div><p className="eyebrow">Secure checkout</p><h2>Delivery details</h2></div><p>Payment integration will follow in a later phase.</p></div>
+      <div className="section-heading"><div><p className="eyebrow">Secure checkout</p><h2>Delivery &amp; payment</h2></div><p>Review where your order is going and how you will pay.</p></div>
       <form className="checkout-layout" onSubmit={(event) => void placeOrder(event)}>
         <div className="checkout-fields">
           <label><FieldLabel>Email</FieldLabel><input required readOnly={Boolean(user)} name="email" type="email" autoComplete="email" value={user?.email || form.email} onChange={updateField} />{user && <small>Connected to your signed-in account</small>}</label>
@@ -273,11 +276,24 @@ export default function CheckoutPage() {
           <label><FieldLabel optional>Postal code</FieldLabel><input name="postalCode" autoComplete="postal-code" value={form.postalCode} onChange={updateField} /></label>
           <div className="delivery-country"><span>Shipping country</span><strong>🇵🇰 Pakistan</strong></div>
           <label className="wide-field"><FieldLabel optional>Order notes</FieldLabel><textarea name="notes" rows="3" value={form.notes} onChange={updateField} /></label>
+          <fieldset className="payment-methods wide-field">
+            <legend><FieldLabel>Payment method</FieldLabel></legend>
+            <label className="payment-option selected">
+              <input checked readOnly name="paymentMethod" type="radio" value="cash_on_delivery" />
+              <span><strong>Cash on delivery</strong><small>Pay in cash when your order reaches you.</small></span>
+              <span aria-hidden="true">PKR</span>
+            </label>
+            <div className="payment-coming-soon">
+              <span><strong>Online payment</strong><small>Card and wallet payments will be enabled after gateway verification.</small></span>
+              <span>Coming soon</span>
+            </div>
+          </fieldset>
         </div>
         <aside className="order-summary checkout-summary">
           <p className="eyebrow">Review</p>
           {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>${(item.price * item.quantity).toFixed(2)}</strong></div>)}
           <div className="summary-total"><span>Estimated total</span><strong>${subtotal.toFixed(2)}</strong></div>
+          <div className="summary-payment"><span>Payment</span><strong>Cash on delivery</strong></div>
           {error && <p className="checkout-error">{error}</p>}
           <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>
         </aside>

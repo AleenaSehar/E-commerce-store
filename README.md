@@ -110,6 +110,8 @@ E-commerce-store/
 - Polished primary and secondary account actions across authentication states
 - Authenticated checkout ownership while preserving guest checkout
 - Protected My Orders history with item summaries and direct tracking links
+- Idempotent checkout submission with Cash on Delivery selection and confirmation
+- Payment method visibility across checkout, tracking, My Orders, and admin fulfillment
 - Consistent responsive account and empty-state actions with accessible focus states
 - Responsive layout
 - Not-found handling
@@ -160,6 +162,9 @@ E-commerce-store/
 - Privacy-preserving guest tracking at `POST /api/orders/track`
 - Authenticated customer order history at `GET /api/orders/mine`
 - Optional checkout bearer tokens that attach orders to the verified customer profile
+- Server-enforced checkout attempt identifiers that prevent duplicate retry orders
+- Provider-neutral payment method storage with Cash on Delivery enabled
+- Immutable append-only audit events for checkout payment-method selection
 
 ## Supabase setup
 
@@ -294,7 +299,7 @@ Feature branches should be created from the latest `develop` only when their imp
 
 - Product creation, variant editing, category editing, and product image uploads are not implemented
 - The API requires local server-side Supabase credentials
-- Online payment collection is not implemented; new checkout orders remain payment-pending
+- Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
 - Shipping rates, tax calculation, discounts, and transactional order email are not implemented
 - Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet

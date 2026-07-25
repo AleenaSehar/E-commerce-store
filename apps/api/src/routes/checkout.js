@@ -6,6 +6,7 @@ import { resolveOptionalUser } from '../middleware/auth.js'
 export const checkoutRouter = Router()
 
 const checkoutSchema = z.object({
+  checkoutAttemptId: z.uuid(),
   email: z.email().max(254),
   items: z
     .array(
@@ -27,6 +28,7 @@ const checkoutSchema = z.object({
     countryCode: z.string().trim().length(2).transform((value) => value.toUpperCase()),
   }),
   notes: z.string().trim().max(1000).optional().default(''),
+  paymentMethod: z.literal('cash_on_delivery'),
 })
 
 checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) => {
@@ -53,14 +55,16 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
     return
   }
 
-  const rpcName = request.auth ? 'create_customer_order' : 'create_guest_order'
   const rpcArguments = {
+    p_checkout_attempt_id: parsed.data.checkoutAttemptId,
     p_customer_email: parsed.data.email,
     p_items: parsed.data.items.map((item) => ({
       variant_id: item.variantId,
       quantity: item.quantity,
     })),
     p_notes: parsed.data.notes,
+    p_payment_method: parsed.data.paymentMethod,
+    p_user_id: request.auth?.user.id ?? null,
     p_shipping_address: {
       recipient_name: address.recipientName,
       phone: address.phone,
@@ -72,11 +76,10 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       country_code: address.countryCode,
     },
   }
-  if (request.auth) {
-    rpcArguments.p_user_id = request.auth.user.id
-  }
-
-  const { data, error } = await getSupabaseAdmin().rpc(rpcName, rpcArguments)
+  const { data, error } = await getSupabaseAdmin().rpc(
+    'create_checkout_order',
+    rpcArguments,
+  )
 
   if (error) {
     const customerConflict = error.code === 'P0001' || error.code === '23514'
@@ -101,7 +104,8 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       grandTotal: Number(order.grand_total),
       currency: 'USD',
       status: 'pending',
-      paymentStatus: 'pending',
+      paymentMethod: order.payment_method,
+      paymentStatus: order.payment_status,
     },
   })
 })
