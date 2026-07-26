@@ -1,4 +1,6 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
+import multer from 'multer'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
 import {
@@ -18,6 +20,49 @@ const productUpdateSchema = z
     isFeatured: z.boolean().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, 'At least one product field is required')
+
+const productCreateSchema = z.object({
+  categoryId: z.uuid(),
+  slug: z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(5000).default(''),
+  status: z.enum(['draft', 'active']).default('draft'),
+  isFeatured: z.boolean().default(false),
+  sku: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+  variantName: z.string().trim().min(1).max(120),
+  price: z.number().min(1).max(100000000),
+  initialStock: z.number().int().min(0).max(100000),
+  lowStockThreshold: z.number().int().min(0).max(100000),
+  icon: z.string().trim().min(1).max(12).default('✦'),
+})
+
+const allowedProductImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const productImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_request, file, callback) => {
+    callback(
+      allowedProductImageTypes.has(file.mimetype)
+        ? null
+        : new Error('Use a JPEG, PNG, or WebP image'),
+      allowedProductImageTypes.has(file.mimetype),
+    )
+  },
+})
+
+function receiveProductImage(request, response, next) {
+  productImageUpload.single('image')(request, response, (error) => {
+    if (error) {
+      response.status(400).json({
+        error: error.code === 'LIMIT_FILE_SIZE'
+          ? 'Product images must be 5 MB or smaller'
+          : error.message,
+      })
+      return
+    }
+    next()
+  })
+}
 
 const inventoryAdjustmentSchema = z.object({
   quantityChange: z.number().int().min(-100000).max(100000).refine((value) => value !== 0),
@@ -113,6 +158,188 @@ adminRouter.get('/products', authenticateUser, requireStaffRole, async (_request
 
   response.json({ products: data })
 })
+
+adminRouter.get('/categories', authenticateUser, requireStaffRole, async (_request, response) => {
+  const { data, error } = await getSupabaseAdmin()
+    .from('categories')
+    .select('id, name, slug')
+    .eq('is_active', true)
+    .order('sort_order')
+    .order('name')
+
+  if (error) {
+    sendDatabaseError(response, error, 'Categories could not be loaded')
+    return
+  }
+
+  response.json({ categories: data })
+})
+
+adminRouter.post(
+  '/products',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const parsed = productCreateSchema.safeParse(request.body)
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+
+    const input = parsed.data
+    const supabase = getSupabaseAdmin()
+    const { data, error } = await supabase.rpc('create_catalog_product', {
+      p_actor_id: request.auth.user.id,
+      p_category_id: input.categoryId,
+      p_description: input.description,
+      p_icon: input.icon,
+      p_initial_stock: input.initialStock,
+      p_is_featured: input.isFeatured,
+      p_low_stock_threshold: input.lowStockThreshold,
+      p_name: input.name,
+      p_price: input.price,
+      p_sku: input.sku,
+      p_slug: input.slug,
+      p_status: input.status,
+      p_variant_name: input.variantName,
+    })
+
+    if (error) {
+      if (error.code === '23505') {
+        response.status(409).json({ error: 'That product slug or SKU is already in use' })
+        return
+      }
+      if (error.code === 'P0001') {
+        response.status(400).json({ error: error.message })
+        return
+      }
+      sendDatabaseError(response, error, 'Product could not be created')
+      return
+    }
+
+    const created = data[0]
+    const { data: product, error: productError } = await supabase
+      .from('products')
+      .select(`
+        id, slug, name, description, status, is_featured, created_at, updated_at,
+        category:categories(id, name, slug),
+        variants:product_variants(
+          id, sku, name, price, compare_at_price, attributes, is_active,
+          inventory:inventory_levels(
+            quantity_on_hand, quantity_reserved, available_quantity,
+            low_stock_threshold, updated_at
+          )
+        )
+      `)
+      .eq('id', created.product_id)
+      .single()
+
+    if (productError) {
+      sendDatabaseError(response, productError, 'Created product could not be loaded')
+      return
+    }
+
+    response.status(201).json({ product })
+  },
+)
+
+adminRouter.post(
+  '/products/:productId/image',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  receiveProductImage,
+  async (request, response) => {
+    const productId = z.uuid().safeParse(request.params.productId)
+    if (!productId.success) {
+      response.status(400).json({ error: 'The product identifier is invalid' })
+      return
+    }
+    if (!request.file) {
+      response.status(400).json({ error: 'Select a product image to upload' })
+      return
+    }
+
+    const supabase = getSupabaseAdmin()
+    const { data: product, error: productError } = await supabase
+      .from('products')
+      .select('id, name')
+      .eq('id', productId.data)
+      .maybeSingle()
+
+    if (productError || !product) {
+      response.status(404).json({ error: 'Product not found' })
+      return
+    }
+
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    }[request.file.mimetype]
+    const storagePath = `${product.id}/${randomUUID()}.${extension}`
+    const bucket = supabase.storage.from('product-images')
+    const { error: uploadError } = await bucket.upload(storagePath, request.file.buffer, {
+      cacheControl: '3600',
+      contentType: request.file.mimetype,
+      upsert: false,
+    })
+
+    if (uploadError) {
+      sendDatabaseError(response, uploadError, 'Product image could not be uploaded')
+      return
+    }
+
+    const { data: existingImage } = await supabase
+      .from('product_images')
+      .select('id, storage_path')
+      .eq('product_id', product.id)
+      .is('variant_id', null)
+      .eq('is_primary', true)
+      .maybeSingle()
+
+    const imageValues = {
+      alt_text: product.name,
+      is_primary: true,
+      product_id: product.id,
+      sort_order: 0,
+      storage_path: storagePath,
+      variant_id: null,
+    }
+    const imageResult = existingImage
+      ? await supabase
+          .from('product_images')
+          .update(imageValues)
+          .eq('id', existingImage.id)
+          .select('id, storage_path, alt_text')
+          .single()
+      : await supabase
+          .from('product_images')
+          .insert(imageValues)
+          .select('id, storage_path, alt_text')
+          .single()
+
+    if (imageResult.error) {
+      await bucket.remove([storagePath])
+      sendDatabaseError(response, imageResult.error, 'Product image record could not be saved')
+      return
+    }
+
+    if (existingImage?.storage_path) {
+      const { error: cleanupError } = await bucket.remove([existingImage.storage_path])
+      if (cleanupError) {
+        console.error('Previous product image could not be removed', cleanupError)
+      }
+    }
+
+    const { data: publicImage } = bucket.getPublicUrl(storagePath)
+    response.status(201).json({
+      image: {
+        ...imageResult.data,
+        url: publicImage.publicUrl,
+      },
+    })
+  },
+)
 
 adminRouter.patch(
   '/products/:productId',

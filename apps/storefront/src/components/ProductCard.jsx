@@ -11,7 +11,9 @@ export default function ProductCard({ product, onSelect }) {
         onClick={() => onSelect(product)}
         aria-label={`View ${product.name}`}
       >
-        <span aria-hidden="true">{product.icon}</span>
+        {product.imageUrl
+          ? <img alt={product.imageAlt} src={product.imageUrl} />
+          : <span aria-hidden="true">{product.icon}</span>}
       </button>
       <div className="product-details">
         <div>

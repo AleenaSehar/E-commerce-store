@@ -9,6 +9,7 @@ const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(160)
 const productSelection = `
   id, slug, name, description, is_featured,
   category:categories!inner(id, slug, name, description),
+  images:product_images(storage_path, alt_text, sort_order, is_primary),
   variants:product_variants(
     id, sku, name, price, compare_at_price, attributes,
     inventory:inventory_levels(available_quantity)
@@ -29,6 +30,12 @@ function normalizeInventory(inventory) {
 }
 
 function serializeProduct(product) {
+  const primaryImage = product.images
+    ?.slice()
+    .sort((first, second) => Number(second.is_primary) - Number(first.is_primary) || first.sort_order - second.sort_order)[0]
+  const imageUrl = primaryImage
+    ? getSupabasePublic().storage.from('product-images').getPublicUrl(primaryImage.storage_path).data.publicUrl
+    : null
   const variants = product.variants
     .map((variant) => {
       const inventory = normalizeInventory(variant.inventory)
@@ -60,6 +67,8 @@ function serializeProduct(product) {
     price: defaultVariant?.price ?? null,
     currency: 'PKR',
     icon: defaultVariant?.attributes?.icon || '✦',
+    imageAlt: primaryImage?.alt_text || product.name,
+    imageUrl,
     availableQuantity: variants.reduce(
       (total, variant) => total + variant.availableQuantity,
       0,
