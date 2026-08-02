@@ -6,7 +6,9 @@ export async function apiRequest(path, accessToken, options = {}) {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${accessToken}`,
-      ...(options.body && { 'Content-Type': 'application/json' }),
+      ...(options.body && !(options.body instanceof FormData) && {
+        'Content-Type': 'application/json',
+      }),
       ...options.headers,
     },
   })

@@ -129,6 +129,13 @@ E-commerce-store/
 - Missing-configuration and invalid-session handling
 - Live dashboard product, low-stock, and open-order counts
 - Product status and featured-placement controls for managers and administrators
+- Atomic manager/admin product creation with an initial variant and inventory level
+- Automatic slug/SKU assistance, clear inventory-code guidance, PKR pricing, and opening stock
+- Sticky desktop admin navigation with a mobile-safe scrolling layout
+- Selectable placeholder visuals until product image uploads are implemented
+- Optional manager/admin JPEG, PNG, and WebP product image uploads up to 5 MB
+- Public Supabase Storage delivery with server-only write access and safe image replacement
+- Per-product admin image upload/replacement controls for existing catalog items
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
 - Searchable order list and operational order detail views
@@ -150,6 +157,8 @@ E-commerce-store/
 - Protected session endpoint at `GET /api/admin/session`
 - Store summary endpoint at `GET /api/admin/summary`
 - Product reads and manager/admin updates under `GET/PATCH /api/admin/products`
+- Atomic manager/admin product creation at `POST /api/admin/products`
+- Active category options for admin forms at `GET /api/admin/categories`
 - Inventory reads and append-only movement history endpoints
 - Atomic stock adjustment endpoint with role checks, validation, and audit records
 - Public active-category endpoint at `GET /api/catalog/categories`
@@ -297,13 +306,14 @@ Planned feature sequence:
 8. `feature/customer-accounts`
 9. `feature/payment-integration`
 10. `feature/pkr-currency`
-11. `feature/automated-testing`
+11. `feature/product-creation`
+12. `feature/automated-testing`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
 ## Current limitations
 
-- Product creation, variant editing, category editing, and product image uploads are not implemented
+- Additional variant editing, category editing, and multi-image galleries are not implemented
 - The API requires local server-side Supabase credentials
 - Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
 - JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts

@@ -44,8 +44,10 @@ export default function ProductDialog({ product, onClose }) {
       >
         ×
       </button>
-      <div className="dialog-visual" aria-hidden="true">
-        {product.icon}
+      <div className="dialog-visual">
+        {product.imageUrl
+          ? <img alt={product.imageAlt} src={product.imageUrl} />
+          : <span aria-hidden="true">{product.icon}</span>}
       </div>
       <p className="eyebrow">Product details</p>
       <h2>{product.name}</h2>
