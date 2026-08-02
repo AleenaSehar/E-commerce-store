@@ -140,6 +140,12 @@ E-commerce-store/
 - Optional manager/admin JPEG, PNG, and WebP product image uploads up to 5 MB
 - Public Supabase Storage delivery with server-only write access and safe image replacement
 - Per-product admin image upload/replacement controls for existing catalog items
+- Full manager/admin editing for product identity, category, slug, visibility, and selected variants
+- Additional product variants with independent SKUs, PKR pricing, opening stock, and thresholds
+- Safe variant deactivation and product archiving without changing historical order snapshots
+- Product image removal with storage cleanup and placeholder fallback
+- Current-image previews and in-context replacement/removal inside the product editor
+- Viewport-safe admin grids that prevent page-level horizontal scrolling
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
 - Searchable order list and operational order detail views
@@ -322,12 +328,13 @@ Planned feature sequence:
 10. `feature/pkr-currency`
 11. `feature/product-creation`
 12. `feature/automated-testing`
+13. `feature/product-editing`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
 ## Current limitations
 
-- Additional variant editing, category editing, and multi-image galleries are not implemented
+- Category editing and multi-image galleries are not implemented
 - The API requires local server-side Supabase credentials
 - Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
 - JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts

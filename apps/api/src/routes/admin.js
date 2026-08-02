@@ -36,6 +36,39 @@ const productCreateSchema = z.object({
   icon: z.string().trim().min(1).max(12).default('✦'),
 })
 
+const productDetailsSchema = z.object({
+  categoryId: z.uuid(),
+  slug: z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(5000).default(''),
+  status: z.enum(['draft', 'active', 'archived']),
+  isFeatured: z.boolean(),
+  variantId: z.uuid(),
+  sku: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+  variantName: z.string().trim().min(1).max(120),
+  price: z.number().min(1).max(100000000),
+  compareAtPrice: z.number().min(1).max(100000000).nullable(),
+  isActive: z.boolean(),
+  lowStockThreshold: z.number().int().min(0).max(100000),
+  icon: z.string().trim().min(1).max(12),
+}).refine(
+  (value) => value.compareAtPrice === null || value.compareAtPrice > value.price,
+  { message: 'Compare-at price must be greater than the selling price', path: ['compareAtPrice'] },
+)
+
+const variantCreateSchema = z.object({
+  sku: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+  variantName: z.string().trim().min(1).max(120),
+  price: z.number().min(1).max(100000000),
+  compareAtPrice: z.number().min(1).max(100000000).nullable(),
+  lowStockThreshold: z.number().int().min(0).max(100000),
+  icon: z.string().trim().min(1).max(12),
+  initialStock: z.number().int().min(0).max(100000),
+}).refine(
+  (value) => value.compareAtPrice === null || value.compareAtPrice > value.price,
+  { message: 'Compare-at price must be greater than the selling price', path: ['compareAtPrice'] },
+)
+
 const allowedProductImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const productImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -98,6 +131,23 @@ function sendDatabaseError(response, error, fallbackMessage) {
   response.status(500).json({ error: fallbackMessage })
 }
 
+function withAdminImageUrl(product) {
+  const primaryImage = product.images?.find(
+    (image) => image.is_primary && image.variant_id === null,
+  )
+  const imageUrl = primaryImage
+    ? getSupabaseAdmin().storage
+        .from('product-images')
+        .getPublicUrl(primaryImage.storage_path).data.publicUrl
+    : null
+
+  return {
+    ...product,
+    imageAlt: primaryImage?.alt_text || product.name,
+    imageUrl,
+  }
+}
+
 adminRouter.get('/session', authenticateUser, requireStaffRole, (request, response) => {
   response.json({
     user: {
@@ -141,6 +191,7 @@ adminRouter.get('/products', authenticateUser, requireStaffRole, async (_request
     .select(`
       id, slug, name, description, status, is_featured, created_at, updated_at,
       category:categories(id, name, slug),
+      images:product_images(storage_path, alt_text, sort_order, is_primary, variant_id),
       variants:product_variants(
         id, sku, name, price, compare_at_price, attributes, is_active,
         inventory:inventory_levels(
@@ -156,7 +207,7 @@ adminRouter.get('/products', authenticateUser, requireStaffRole, async (_request
     return
   }
 
-  response.json({ products: data })
+  response.json({ products: data.map(withAdminImageUrl) })
 })
 
 adminRouter.get('/categories', authenticateUser, requireStaffRole, async (_request, response) => {
@@ -223,6 +274,7 @@ adminRouter.post(
       .select(`
         id, slug, name, description, status, is_featured, created_at, updated_at,
         category:categories(id, name, slug),
+        images:product_images(storage_path, alt_text, sort_order, is_primary, variant_id),
         variants:product_variants(
           id, sku, name, price, compare_at_price, attributes, is_active,
           inventory:inventory_levels(
@@ -239,7 +291,7 @@ adminRouter.post(
       return
     }
 
-    response.status(201).json({ product })
+    response.status(201).json({ product: withAdminImageUrl(product) })
   },
 )
 
@@ -338,6 +390,171 @@ adminRouter.post(
         url: publicImage.publicUrl,
       },
     })
+  },
+)
+
+adminRouter.delete(
+  '/products/:productId/image',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const productId = z.uuid().safeParse(request.params.productId)
+    if (!productId.success) {
+      response.status(400).json({ error: 'The product identifier is invalid' })
+      return
+    }
+
+    const supabase = getSupabaseAdmin()
+    const { data: image, error } = await supabase
+      .from('product_images')
+      .select('id, storage_path')
+      .eq('product_id', productId.data)
+      .is('variant_id', null)
+      .eq('is_primary', true)
+      .maybeSingle()
+
+    if (error) {
+      sendDatabaseError(response, error, 'Product image could not be loaded')
+      return
+    }
+    if (!image) {
+      response.status(404).json({ error: 'This product does not have an uploaded image' })
+      return
+    }
+
+    const { error: deleteError } = await supabase.from('product_images').delete().eq('id', image.id)
+    if (deleteError) {
+      sendDatabaseError(response, deleteError, 'Product image could not be removed')
+      return
+    }
+
+    const { error: storageError } = await supabase.storage.from('product-images').remove([image.storage_path])
+    if (storageError) console.error('Removed image record, but storage cleanup failed', storageError)
+
+    await supabase.from('audit_logs').insert({
+      actor_id: request.auth.user.id,
+      action: 'product.image_removed',
+      entity_type: 'product',
+      entity_id: productId.data,
+      old_values: image,
+    })
+    response.status(204).end()
+  },
+)
+
+adminRouter.patch(
+  '/products/:productId/details',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const productId = z.uuid().safeParse(request.params.productId)
+    const parsed = productDetailsSchema.safeParse(request.body)
+    if (!productId.success) {
+      response.status(400).json({ error: 'The product identifier is invalid' })
+      return
+    }
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+
+    const input = parsed.data
+    const supabase = getSupabaseAdmin()
+    const { error } = await supabase.rpc('update_catalog_product_variant', {
+      p_actor_id: request.auth.user.id,
+      p_category_id: input.categoryId,
+      p_compare_at_price: input.compareAtPrice,
+      p_description: input.description,
+      p_icon: input.icon,
+      p_is_active: input.isActive,
+      p_is_featured: input.isFeatured,
+      p_low_stock_threshold: input.lowStockThreshold,
+      p_name: input.name,
+      p_price: input.price,
+      p_product_id: productId.data,
+      p_sku: input.sku,
+      p_slug: input.slug,
+      p_status: input.status,
+      p_variant_id: input.variantId,
+      p_variant_name: input.variantName,
+    })
+
+    if (error) {
+      if (error.code === '23505') {
+        response.status(409).json({ error: 'That product slug or SKU is already in use' })
+        return
+      }
+      if (error.code === 'P0001' || error.code === '23514') {
+        response.status(400).json({ error: error.message })
+        return
+      }
+      sendDatabaseError(response, error, 'Product details could not be updated')
+      return
+    }
+
+    const { data: product, error: loadError } = await supabase
+      .from('products')
+      .select(`
+        id, slug, name, description, status, is_featured, created_at, updated_at,
+        category:categories(id, name, slug),
+        images:product_images(storage_path, alt_text, sort_order, is_primary, variant_id),
+        variants:product_variants(
+          id, sku, name, price, compare_at_price, attributes, is_active,
+          inventory:inventory_levels(
+            quantity_on_hand, quantity_reserved, available_quantity,
+            low_stock_threshold, updated_at
+          )
+        )
+      `)
+      .eq('id', productId.data)
+      .single()
+    if (loadError) {
+      sendDatabaseError(response, loadError, 'Updated product could not be loaded')
+      return
+    }
+    response.json({ product: withAdminImageUrl(product) })
+  },
+)
+
+adminRouter.post(
+  '/products/:productId/variants',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const productId = z.uuid().safeParse(request.params.productId)
+    const parsed = variantCreateSchema.safeParse(request.body)
+    if (!productId.success) {
+      response.status(400).json({ error: 'The product identifier is invalid' })
+      return
+    }
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+
+    const input = parsed.data
+    const { data, error } = await getSupabaseAdmin().rpc('create_product_variant', {
+      p_actor_id: request.auth.user.id,
+      p_compare_at_price: input.compareAtPrice,
+      p_icon: input.icon,
+      p_initial_stock: input.initialStock,
+      p_low_stock_threshold: input.lowStockThreshold,
+      p_price: input.price,
+      p_product_id: productId.data,
+      p_sku: input.sku,
+      p_variant_name: input.variantName,
+    })
+    if (error) {
+      if (error.code === '23505') {
+        response.status(409).json({ error: 'That SKU is already in use' })
+        return
+      }
+      response.status(error.code === 'P0001' ? 400 : 500).json({
+        error: error.code === 'P0001' ? error.message : 'Variant could not be created',
+      })
+      return
+    }
+    response.status(201).json({ variant: data[0] })
   },
 )
 
