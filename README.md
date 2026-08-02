@@ -15,6 +15,7 @@ The project is in active development. The storefront reads its active catalog an
 - npm workspaces
 - Supabase PostgreSQL, Auth, Storage, migrations, and Row Level Security
 - Supabase password authentication with staff role authorization
+- Vitest, Testing Library, Supertest, and GitHub Actions CI
 
 ## Applications
 
@@ -67,6 +68,9 @@ npm run db:stop           # Stop the local Supabase stack
 npm run db:reset          # Rebuild the local database and apply seed data
 npm run db:lint           # Run Supabase database lint checks
 npm run lint              # Lint the repository
+npm run test              # Run the automated test suite once
+npm run test:watch        # Run tests while files change
+npm run check             # Run linting, tests, and production builds
 npm run preview:storefront
 npm run preview:admin
 ```
@@ -177,6 +181,16 @@ E-commerce-store/
 - Provider-neutral payment method storage with Cash on Delivery enabled
 - Immutable append-only audit events for checkout payment-method selection
 - One-time PKR catalog migration with a fixed documented development conversion
+
+## Automated quality checks
+
+The repository includes focused tests for storefront money formatting, recent-order persistence, cart behavior, and database-independent API routes. Run the same verification used by CI before opening a pull request:
+
+```bash
+npm run check
+```
+
+GitHub Actions runs this command for pull requests and pushes targeting `develop` or `main`. Database-backed integration tests are intentionally deferred until an isolated test database and safe CI credentials are available.
 
 ## Supabase setup
 
@@ -320,8 +334,8 @@ Feature branches should be created from the latest `develop` only when their imp
 - Shipping rates, tax calculation, discounts, and transactional order email are not implemented
 - Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet
-- Product visuals are temporary local placeholders
-- Automated tests are not configured
+- Product visuals fall back to local placeholders when no uploaded image exists
+- Database-backed API integration and browser end-to-end tests are not configured yet
 
 ## Seed catalog
 
