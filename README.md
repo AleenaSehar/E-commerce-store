@@ -146,6 +146,8 @@ E-commerce-store/
 - Product image removal with storage cleanup and placeholder fallback
 - Current-image previews and in-context replacement/removal inside the product editor
 - Viewport-safe admin grids that prevent page-level horizontal scrolling
+- Protected category creation and editing with storefront visibility and display ordering
+- Safe category archival blocked while active products remain, with append-only audit events
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
 - Searchable order list and operational order detail views
@@ -329,12 +331,13 @@ Planned feature sequence:
 11. `feature/product-creation`
 12. `feature/automated-testing`
 13. `feature/product-editing`
+14. `feature/category-management`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
 ## Current limitations
 
-- Category editing and multi-image galleries are not implemented
+- Nested category navigation and multi-image galleries are not implemented
 - The API requires local server-side Supabase credentials
 - Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
 - JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts

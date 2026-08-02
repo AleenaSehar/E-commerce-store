@@ -4,6 +4,7 @@ import { useAuth } from '../auth/auth-context.js'
 const navigation = [
   { label: 'Overview', to: '/' },
   { label: 'Products', to: '/products' },
+  { label: 'Categories', to: '/categories' },
   { label: 'Inventory', to: '/inventory' },
   { label: 'Orders', to: '/orders' },
   { label: 'Team', to: '/team', disabled: true },

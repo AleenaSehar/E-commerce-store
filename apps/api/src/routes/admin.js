@@ -69,6 +69,15 @@ const variantCreateSchema = z.object({
   { message: 'Compare-at price must be greater than the selling price', path: ['compareAtPrice'] },
 )
 
+const categorySchema = z.object({
+  slug: z.string().trim().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(1000).default(''),
+  sortOrder: z.number().int().min(0).max(10000),
+})
+
+const categoryUpdateSchema = categorySchema.extend({ isActive: z.boolean() })
+
 const allowedProductImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const productImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -225,6 +234,91 @@ adminRouter.get('/categories', authenticateUser, requireStaffRole, async (_reque
 
   response.json({ categories: data })
 })
+
+adminRouter.get('/categories/manage', authenticateUser, requireStaffRole, async (_request, response) => {
+  const { data, error } = await getSupabaseAdmin()
+    .from('categories')
+    .select('id, slug, name, description, is_active, sort_order, created_at, products(id, status)')
+    .is('parent_id', null)
+    .order('sort_order')
+    .order('name')
+
+  if (error) {
+    sendDatabaseError(response, error, 'Categories could not be loaded')
+    return
+  }
+
+  response.json({
+    categories: data.map(({ products, ...category }) => ({
+      ...category,
+      activeProductCount: products.filter((product) => product.status === 'active').length,
+      productCount: products.length,
+    })),
+  })
+})
+
+adminRouter.post(
+  '/categories',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const parsed = categorySchema.safeParse(request.body)
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+    const input = parsed.data
+    const { data, error } = await getSupabaseAdmin().rpc('create_catalog_category', {
+      p_actor_id: request.auth.user.id,
+      p_description: input.description,
+      p_name: input.name,
+      p_slug: input.slug,
+      p_sort_order: input.sortOrder,
+    })
+    if (error) {
+      response.status(error.code === '23505' ? 409 : error.code === 'P0001' ? 400 : 500).json({
+        error: error.code === '23505' ? 'That category slug is already in use' : error.code === 'P0001' ? error.message : 'Category could not be created',
+      })
+      return
+    }
+    response.status(201).json({ category: data[0] })
+  },
+)
+
+adminRouter.patch(
+  '/categories/:categoryId',
+  authenticateUser,
+  requireRole('manager', 'admin'),
+  async (request, response) => {
+    const categoryId = z.uuid().safeParse(request.params.categoryId)
+    const parsed = categoryUpdateSchema.safeParse(request.body)
+    if (!categoryId.success) {
+      response.status(400).json({ error: 'The category identifier is invalid' })
+      return
+    }
+    if (!parsed.success) {
+      sendValidationError(response, parsed)
+      return
+    }
+    const input = parsed.data
+    const { error } = await getSupabaseAdmin().rpc('update_catalog_category', {
+      p_actor_id: request.auth.user.id,
+      p_category_id: categoryId.data,
+      p_description: input.description,
+      p_is_active: input.isActive,
+      p_name: input.name,
+      p_slug: input.slug,
+      p_sort_order: input.sortOrder,
+    })
+    if (error) {
+      response.status(error.code === '23505' ? 409 : error.code === 'P0001' ? 409 : 500).json({
+        error: error.code === '23505' ? 'That category slug is already in use' : error.code === 'P0001' ? error.message : 'Category could not be updated',
+      })
+      return
+    }
+    response.json({ category: { id: categoryId.data } })
+  },
+)
 
 adminRouter.post(
   '/products',
