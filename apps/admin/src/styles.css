@@ -305,6 +305,102 @@ h1 {
   gap: 12px;
 }
 
+.category-create-panel,
+.category-card {
+  display: grid;
+  gap: 22px;
+  padding: 26px;
+  border: 1px solid #d6dfd9;
+  border-radius: 16px;
+  background: white;
+}
+
+.category-create-panel {
+  margin-bottom: 28px;
+}
+
+.category-create-panel h2,
+.category-card h2 {
+  margin: 5px 0 0;
+  font-size: 1.65rem;
+}
+
+.category-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.category-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  color: #65756d;
+  font-size: 0.76rem;
+}
+
+.category-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.category-form-grid > * {
+  min-width: 0;
+}
+
+.category-form-grid label {
+  display: grid;
+  gap: 7px;
+  color: #52645c;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.category-form-grid input,
+.category-form-grid textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #cbd5cf;
+  border-radius: 9px;
+  background: #fbfcfa;
+  color: #18231f;
+  font: inherit;
+}
+
+.category-form-grid .wide-field {
+  grid-column: 1 / -1;
+}
+
+.category-form-grid .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-form-grid .checkbox-label input {
+  width: 17px;
+  min-height: 17px;
+}
+
+.category-form-grid .field-name b {
+  color: #a74c2e;
+}
+
+.category-guidance {
+  margin: 0;
+  color: #8a5b43;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1050px) {
+  .category-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 .product-create-panel {
   margin-bottom: 28px;
   padding: 30px;
@@ -1241,7 +1337,7 @@ h1 {
   }
 
   .sidebar nav {
-    grid-template-columns: repeat(5, max-content);
+    grid-template-columns: repeat(6, max-content);
     overflow-x: auto;
   }
 
@@ -1255,6 +1351,10 @@ h1 {
   .inventory-panels,
   .order-meta-grid,
   .order-detail-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .category-form-grid {
     grid-template-columns: 1fr;
   }
 
