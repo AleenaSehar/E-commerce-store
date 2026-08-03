@@ -46,7 +46,7 @@ export default function CartPage() {
         <aside className="order-summary">
           <p className="eyebrow">Order summary</p>
           <div><span>Subtotal</span><strong>{formatMoney(subtotal, items[0]?.currency)}</strong></div>
-          <div><span>Shipping</span><span>Calculated later</span></div>
+          <div><span>Shipping</span><span>From PKR 250 · free over PKR 5,000</span></div>
           <p>Final prices and availability are verified securely when you place the order.</p>
           <Link className="primary-link" to="/checkout">Continue to checkout</Link>
         </aside>

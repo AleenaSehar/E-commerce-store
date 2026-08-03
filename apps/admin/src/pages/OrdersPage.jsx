@@ -53,6 +53,10 @@ function OrderDetail({ canManage, onChanged, order, session }) {
         <div><span>Placed</span><strong>{new Date(order.placed_at || order.created_at).toLocaleString()}</strong></div>
         <div><span>Payment</span><strong>{order.payment_method === 'cash_on_delivery' ? 'Cash on delivery' : order.payment_method} · {order.payment_status === 'pending' ? 'due' : order.payment_status}</strong></div>
         <div><span>Total</span><strong>{money(order.grand_total, order.currency)}</strong></div>
+        <div><span>Subtotal</span><strong>{money(order.subtotal, order.currency)}</strong></div>
+        <div><span>Discount</span><strong>{order.discount_total > 0 ? `−${money(order.discount_total, order.currency)}` : 'None'}</strong></div>
+        <div><span>Shipping</span><strong>{order.shipping_total > 0 ? money(order.shipping_total, order.currency) : 'Free'}</strong></div>
+        <div><span>Tax</span><strong>{order.tax_total > 0 ? money(order.tax_total, order.currency) : 'None'}</strong></div>
       </div>
       <div className="order-detail-columns">
         <div>

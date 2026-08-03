@@ -424,6 +424,26 @@ h1 {
 .discount-form-grid .checkbox-label { display: flex; align-items: center; gap: 8px; }
 .discount-form-grid .checkbox-label input { width: 17px; min-height: 17px; }
 
+.shipping-create-panel,
+.shipping-rule-card { display: grid; gap: 22px; padding: 26px; border: 1px solid #d6dfd9; border-radius: 16px; background: white; }
+.shipping-create-panel { margin-bottom: 28px; }
+.shipping-create-panel h2,
+.shipping-rule-card h2 { margin: 5px 0; font-size: 1.65rem; }
+.shipping-rule-list { display: grid; gap: 16px; }
+.shipping-rule-heading { display: flex; justify-content: space-between; gap: 20px; }
+.shipping-rule-heading p { margin: 6px 0 0; color: #6d7c74; }
+.shipping-rule-heading > div:last-child { display: grid; align-content: start; justify-items: end; gap: 5px; }
+.shipping-rule-heading > div:last-child strong { color: #153d2f; font-family: Georgia, serif; font-size: 1.35rem; }
+.shipping-rule-heading > div:last-child span { color: #718078; font-size: 0.72rem; }
+.shipping-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.shipping-form-grid > * { min-width: 0; }
+.shipping-form-grid label { display: grid; gap: 7px; color: #52645c; font-size: 0.72rem; font-weight: 750; }
+.shipping-form-grid input,
+.shipping-form-grid select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #cbd5cf; border-radius: 9px; background: #fbfcfa; color: #18231f; font: inherit; }
+.shipping-form-grid .wide-field { grid-column: 1 / -1; }
+.shipping-form-grid .checkbox-label { display: flex; align-items: center; gap: 8px; }
+.shipping-form-grid .checkbox-label input { width: 17px; min-height: 17px; }
+
 @media (max-width: 1050px) {
   .discount-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1370,7 +1390,7 @@ h1 {
   }
 
   .sidebar nav {
-    grid-template-columns: repeat(7, max-content);
+    grid-template-columns: repeat(8, max-content);
     overflow-x: auto;
   }
 
@@ -1392,6 +1412,7 @@ h1 {
   }
 
   .discount-form-grid { grid-template-columns: 1fr; }
+  .shipping-form-grid { grid-template-columns: 1fr; }
 
   .product-form-grid {
     grid-template-columns: 1fr;
