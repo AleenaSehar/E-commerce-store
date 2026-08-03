@@ -78,6 +78,23 @@ const categorySchema = z.object({
 
 const categoryUpdateSchema = categorySchema.extend({ isActive: z.boolean() })
 
+const discountSchema = z.object({
+  code: z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/),
+  description: z.string().trim().max(500).default(''),
+  discountType: z.enum(['percentage', 'fixed']),
+  discountValue: z.number().positive().max(100000000),
+  minimumSubtotal: z.number().min(0).max(100000000),
+  maximumDiscount: z.number().positive().max(100000000).nullable(),
+  usageLimit: z.number().int().positive().max(1000000).nullable(),
+  startsAt: z.iso.datetime().nullable(),
+  endsAt: z.iso.datetime().nullable(),
+  isActive: z.boolean(),
+}).refine((value) => value.discountType !== 'percentage' || value.discountValue <= 100, {
+  message: 'Percentage discounts cannot exceed 100%', path: ['discountValue'],
+}).refine((value) => !value.startsAt || !value.endsAt || value.endsAt > value.startsAt, {
+  message: 'The end date must be after the start date', path: ['endsAt'],
+})
+
 const allowedProductImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const productImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -319,6 +336,70 @@ adminRouter.patch(
     response.json({ category: { id: categoryId.data } })
   },
 )
+
+adminRouter.get('/discounts', authenticateUser, requireStaffRole, async (_request, response) => {
+  const { data, error } = await getSupabaseAdmin().from('discount_codes').select('*').order('created_at', { ascending: false })
+  if (error) {
+    sendDatabaseError(response, error, 'Discount codes could not be loaded')
+    return
+  }
+  response.json({ discounts: data })
+})
+
+adminRouter.post('/discounts', authenticateUser, requireRole('manager', 'admin'), async (request, response) => {
+  const parsed = discountSchema.safeParse(request.body)
+  if (!parsed.success) {
+    sendValidationError(response, parsed)
+    return
+  }
+  const input = parsed.data
+  const { data, error } = await getSupabaseAdmin().from('discount_codes').insert({
+    code: input.code.toUpperCase(), description: input.description,
+    discount_type: input.discountType, discount_value: input.discountValue,
+    minimum_subtotal: input.minimumSubtotal, maximum_discount: input.maximumDiscount,
+    usage_limit: input.usageLimit, starts_at: input.startsAt, ends_at: input.endsAt,
+    is_active: input.isActive,
+  }).select('*').single()
+  if (error) {
+    response.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'That discount code already exists' : 'Discount code could not be created' })
+    return
+  }
+  await getSupabaseAdmin().from('audit_logs').insert({ actor_id: request.auth.user.id, action: 'discount.created', entity_type: 'discount', entity_id: data.id, new_values: data })
+  response.status(201).json({ discount: data })
+})
+
+adminRouter.patch('/discounts/:discountId', authenticateUser, requireRole('manager', 'admin'), async (request, response) => {
+  const discountId = z.uuid().safeParse(request.params.discountId)
+  const parsed = discountSchema.safeParse(request.body)
+  if (!discountId.success) {
+    response.status(400).json({ error: 'The discount identifier is invalid' })
+    return
+  }
+  if (!parsed.success) {
+    sendValidationError(response, parsed)
+    return
+  }
+  const supabase = getSupabaseAdmin()
+  const { data: previous } = await supabase.from('discount_codes').select('*').eq('id', discountId.data).maybeSingle()
+  if (!previous) {
+    response.status(404).json({ error: 'Discount code not found' })
+    return
+  }
+  const input = parsed.data
+  const { data, error } = await supabase.from('discount_codes').update({
+    code: input.code.toUpperCase(), description: input.description,
+    discount_type: input.discountType, discount_value: input.discountValue,
+    minimum_subtotal: input.minimumSubtotal, maximum_discount: input.maximumDiscount,
+    usage_limit: input.usageLimit, starts_at: input.startsAt, ends_at: input.endsAt,
+    is_active: input.isActive,
+  }).eq('id', discountId.data).select('*').single()
+  if (error) {
+    response.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'That discount code already exists' : 'Discount code could not be updated' })
+    return
+  }
+  await supabase.from('audit_logs').insert({ actor_id: request.auth.user.id, action: 'discount.updated', entity_type: 'discount', entity_id: data.id, old_values: previous, new_values: data })
+  response.json({ discount: data })
+})
 
 adminRouter.post(
   '/products',

@@ -1040,6 +1040,15 @@ main {
   font-size: 0.95rem;
 }
 
+.discount-entry { display: grid !important; gap: 8px; padding-block: 14px; }
+.discount-entry label { color: #52645c; font-size: 0.75rem; font-weight: 750; }
+.discount-entry > span { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.discount-entry input { min-width: 0; padding: 10px 11px; border: 1px solid #cbd5cf; border-radius: 8px; font: inherit; text-transform: uppercase; }
+.discount-entry button { min-height: 40px; padding: 0 14px; border: 1px solid #153d2f; border-radius: 999px; background: white; color: #153d2f; cursor: pointer; font-weight: 750; }
+.discount-entry small.success { color: #256044; }
+.discount-entry small.error { color: #9e352d; }
+.summary-discount strong { color: #256044; }
+
 .checkout-summary button.primary-link {
   cursor: pointer;
 }
