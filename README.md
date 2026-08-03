@@ -117,6 +117,7 @@ E-commerce-store/
 - Idempotent checkout submission with Cash on Delivery selection and confirmation
 - Payment method visibility across checkout, tracking, My Orders, and admin fulfillment
 - Customer discount-code preview with clear eligibility feedback and updated checkout totals
+- Live region-aware shipping quotes with free-shipping progress and final checkout totals
 - PKR-native catalog, cart, checkout, and new-order snapshots
 - Historical order totals remain formatted in their original stored currency
 - Consistent responsive account and empty-state actions with accessible focus states
@@ -150,6 +151,7 @@ E-commerce-store/
 - Protected category creation and editing with storefront visibility and display ordering
 - Safe category archival blocked while active products remain, with append-only audit events
 - Managed percentage and fixed-PKR discount codes with dates, minimums, caps, and usage limits
+- Admin-managed nationwide and regional Pakistan shipping rules
 - Inventory availability table for staff
 - Validated manual stock adjustments with movement history
 - Searchable order list and operational order detail views
@@ -192,10 +194,11 @@ E-commerce-store/
 - Immutable append-only audit events for checkout payment-method selection
 - One-time PKR catalog migration with a fixed documented development conversion
 - Atomic server-side discount validation and redemption during checkout
+- Atomic shipping-rule selection and immutable per-order shipping snapshots
 
 ## Automated quality checks
 
-The repository includes focused tests for storefront money formatting, recent-order persistence, cart behavior, discount calculations, and database-independent API routes. Run the same verification used by CI before opening a pull request:
+The repository includes focused tests for storefront money formatting, recent-order persistence, cart behavior, discount and shipping calculations, and database-independent API routes. Run the same verification used by CI before opening a pull request:
 
 ```bash
 npm run check
@@ -336,6 +339,7 @@ Planned feature sequence:
 13. `feature/product-editing`
 14. `feature/category-management`
 15. `feature/discount-codes`
+16. `feature/shipping-rules`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
@@ -345,7 +349,7 @@ Feature branches should be created from the latest `develop` only when their imp
 - The API requires local server-side Supabase credentials
 - Cash on Delivery is enabled; online collection remains disabled until a gateway and verified webhook flow are configured
 - JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts
-- Shipping rates, tax calculation, and transactional order email are not implemented
+- Tax calculation and transactional order email are not implemented
 - Checkout delivery locations are currently limited to Pakistan
 - Password reset and administrator-managed invitations are not implemented yet
 - Product visuals fall back to local placeholders when no uploaded image exists

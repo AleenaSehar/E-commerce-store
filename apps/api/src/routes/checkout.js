@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
 import { resolveOptionalUser } from '../middleware/auth.js'
 import { calculateDiscountAmount } from '../lib/discounts.js'
+import { calculateShippingAmount } from '../lib/shipping.js'
 
 export const checkoutRouter = Router()
 
@@ -36,6 +37,27 @@ const checkoutSchema = z.object({
 const discountPreviewSchema = z.object({
   code: z.string().trim().min(3).max(32),
   items: checkoutSchema.shape.items,
+})
+
+const shippingPreviewSchema = z.object({
+  region: z.string().trim().min(2).max(100),
+  items: checkoutSchema.shape.items,
+})
+
+checkoutRouter.post('/shipping/preview', async (request, response) => {
+  const parsed = shippingPreviewSchema.safeParse(request.body)
+  if (!parsed.success) { response.status(400).json({ error: 'Select a valid shipping region' }); return }
+  const supabase = getSupabaseAdmin()
+  const variantIds = parsed.data.items.map((item) => item.variantId)
+  const { data: variants, error: variantError } = await supabase.from('product_variants').select('id, price').in('id', variantIds).eq('is_active', true)
+  if (variantError || variants.length !== variantIds.length) { response.status(409).json({ error: 'A cart item is no longer available' }); return }
+  let { data: rule } = await supabase.from('shipping_rules').select('*').eq('is_active', true).ilike('region', parsed.data.region).maybeSingle()
+  if (!rule) ({ data: rule } = await supabase.from('shipping_rules').select('*').eq('is_active', true).is('region', null).maybeSingle())
+  if (!rule) { response.status(409).json({ error: 'Shipping is not configured for this region' }); return }
+  const prices = new Map(variants.map((variant) => [variant.id, Number(variant.price)]))
+  const subtotal = parsed.data.items.reduce((sum, item) => sum + prices.get(item.variantId) * item.quantity, 0)
+  const amount = calculateShippingAmount(rule, subtotal)
+  response.json({ shipping: { amount, rule: rule.name, freeShippingThreshold: rule.free_shipping_threshold === null ? null : Number(rule.free_shipping_threshold) } })
 })
 
 checkoutRouter.post('/discounts/preview', async (request, response) => {
@@ -153,8 +175,10 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       orderNumber: order.order_number,
       subtotal: Number(order.subtotal),
       discountTotal: Number(order.discount_total),
+      shippingTotal: Number(order.shipping_total),
       grandTotal: Number(order.grand_total),
       discountCode: order.discount_code,
+      shippingRule: order.shipping_rule,
       currency: 'PKR',
       status: 'pending',
       paymentMethod: order.payment_method,

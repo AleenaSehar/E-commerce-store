@@ -53,6 +53,8 @@ export default function CheckoutPage() {
   const [discount, setDiscount] = useState(null)
   const [discountMessage, setDiscountMessage] = useState('')
   const [checkingDiscount, setCheckingDiscount] = useState(false)
+  const [shipping, setShipping] = useState(null)
+  const [shippingMessage, setShippingMessage] = useState('Select a region to calculate shipping.')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -114,6 +116,28 @@ export default function CheckoutPage() {
     }
   }, [form.region, regions])
 
+  useEffect(() => {
+    const matchedRegion = regions.find((region) => region.toLocaleLowerCase() === form.region.trim().toLocaleLowerCase())
+    if (!matchedRegion || items.length === 0) {
+      return undefined
+    }
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setShippingMessage('Calculating shipping…')
+      try {
+        const data = await apiRequest('/api/checkout/shipping/preview', {
+          method: 'POST', signal: controller.signal,
+          body: JSON.stringify({ region: matchedRegion, items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })) }),
+        })
+        setShipping(data.shipping)
+        setShippingMessage(data.shipping.amount === 0 ? 'Your order qualifies for free shipping.' : data.shipping.rule)
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') { setShipping(null); setShippingMessage(requestError.message) }
+      }
+    }, 250)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [form.region, items, regions])
+
   if (items.length === 0 && !order) {
     return <Navigate replace to="/cart" />
   }
@@ -128,6 +152,8 @@ export default function CheckoutPage() {
 
     if (name === 'region') {
       setCities([])
+      setShipping(null)
+      setShippingMessage('Select a valid region to calculate shipping.')
       setLocationMessage('')
       setCitySuggestionsOpen(false)
     }
@@ -224,6 +250,7 @@ export default function CheckoutPage() {
           }}>{copied ? 'Copied' : 'Copy number'}</button>
         </p>
         <p>{formatMoney(order.grandTotal, order.currency)}</p>
+        <p>Shipping: <strong>{order.shippingTotal === 0 ? 'Free' : formatMoney(order.shippingTotal, order.currency)}</strong></p>
         <p>Payment method: <strong>Cash on delivery</strong>. The amount is due when your order arrives.</p>
         <div className="order-success-actions">
           <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: user?.email || form.email }} to="/track-order">Track this order</Link>
@@ -323,7 +350,9 @@ export default function CheckoutPage() {
           {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>{formatMoney(item.price * item.quantity, item.currency)}</strong></div>)}
           <div className="discount-entry"><label htmlFor="discount-code">Discount code</label><span><input id="discount-code" value={discountCode} onChange={(event) => { setDiscountCode(event.target.value.toUpperCase()); setDiscount(null); setDiscountMessage('') }} /><button disabled={checkingDiscount || !discountCode.trim()} type="button" onClick={() => void applyDiscount()}>{checkingDiscount ? 'Checking…' : 'Apply'}</button></span>{discountMessage && <small className={discount ? 'success' : 'error'}>{discountMessage}</small>}</div>
           {discount && <div className="summary-discount"><span>Discount ({discount.code})</span><strong>−{formatMoney(discount.amount, items[0]?.currency)}</strong></div>}
-          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney(discount ? discount.grandTotal : subtotal, items[0]?.currency)}</strong></div>
+          <div className="summary-shipping"><span>Shipping</span><strong>{shipping ? shipping.amount === 0 ? 'Free' : formatMoney(shipping.amount, items[0]?.currency) : '—'}</strong></div>
+          <small className="shipping-message">{shippingMessage}</small>
+          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney((discount ? discount.grandTotal : subtotal) + (shipping?.amount || 0), items[0]?.currency)}</strong></div>
           <div className="summary-payment"><span>Payment</span><strong>Cash on delivery</strong></div>
           {error && <p className="checkout-error">{error}</p>}
           <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>
