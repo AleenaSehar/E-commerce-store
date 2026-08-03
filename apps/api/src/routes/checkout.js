@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
 import { resolveOptionalUser } from '../middleware/auth.js'
+import { calculateDiscountAmount } from '../lib/discounts.js'
 
 export const checkoutRouter = Router()
 
@@ -29,6 +30,55 @@ const checkoutSchema = z.object({
   }),
   notes: z.string().trim().max(1000).optional().default(''),
   paymentMethod: z.literal('cash_on_delivery'),
+  discountCode: z.string().trim().max(32).optional().default(''),
+})
+
+const discountPreviewSchema = z.object({
+  code: z.string().trim().min(3).max(32),
+  items: checkoutSchema.shape.items,
+})
+
+checkoutRouter.post('/discounts/preview', async (request, response) => {
+  const parsed = discountPreviewSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ error: 'Enter a valid discount code' })
+    return
+  }
+  const variantIds = parsed.data.items.map((item) => item.variantId)
+  const supabase = getSupabaseAdmin()
+  const [{ data: variants, error: variantError }, { data: discount, error: discountError }] = await Promise.all([
+    supabase.from('product_variants').select('id, price').in('id', variantIds).eq('is_active', true),
+    supabase.from('discount_codes').select('*').eq('code', parsed.data.code.toUpperCase()).maybeSingle(),
+  ])
+  if (variantError || discountError) {
+    response.status(503).json({ error: 'The discount could not be checked' })
+    return
+  }
+  if (!discount || !discount.is_active) {
+    response.status(404).json({ error: 'This discount code is not available' })
+    return
+  }
+  const now = Date.now()
+  if ((discount.starts_at && now < Date.parse(discount.starts_at)) || (discount.ends_at && now >= Date.parse(discount.ends_at))) {
+    response.status(409).json({ error: 'This discount code is outside its valid dates' })
+    return
+  }
+  if (discount.usage_limit !== null && discount.usage_count >= discount.usage_limit) {
+    response.status(409).json({ error: 'This discount code has reached its usage limit' })
+    return
+  }
+  const prices = new Map(variants.map((variant) => [variant.id, Number(variant.price)]))
+  if (prices.size !== variantIds.length) {
+    response.status(409).json({ error: 'A cart item is no longer available' })
+    return
+  }
+  const subtotal = parsed.data.items.reduce((sum, item) => sum + prices.get(item.variantId) * item.quantity, 0)
+  if (subtotal < Number(discount.minimum_subtotal)) {
+    response.status(409).json({ error: `Spend at least PKR ${Number(discount.minimum_subtotal).toLocaleString('en-PK')} to use this code` })
+    return
+  }
+  const amount = calculateDiscountAmount(discount, subtotal)
+  response.json({ discount: { code: discount.code, amount, subtotal, grandTotal: subtotal - amount } })
 })
 
 checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) => {
@@ -57,6 +107,7 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
 
   const rpcArguments = {
     p_checkout_attempt_id: parsed.data.checkoutAttemptId,
+    p_discount_code: parsed.data.discountCode || null,
     p_customer_email: parsed.data.email,
     p_items: parsed.data.items.map((item) => ({
       variant_id: item.variantId,
@@ -101,7 +152,9 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       id: order.order_id,
       orderNumber: order.order_number,
       subtotal: Number(order.subtotal),
+      discountTotal: Number(order.discount_total),
       grandTotal: Number(order.grand_total),
+      discountCode: order.discount_code,
       currency: 'PKR',
       status: 'pending',
       paymentMethod: order.payment_method,

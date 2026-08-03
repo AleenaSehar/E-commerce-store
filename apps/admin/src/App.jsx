@@ -11,6 +11,7 @@ import InventoryPage from './pages/InventoryPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
 import SetupRequiredPage from './pages/SetupRequiredPage.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
+import DiscountsPage from './pages/DiscountsPage.jsx'
 
 export default function App() {
   const { status } = useAuth()
@@ -28,6 +29,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="discounts" element={<DiscountsPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="*" element={<NotFoundPage />} />

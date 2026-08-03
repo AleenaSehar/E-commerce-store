@@ -49,6 +49,10 @@ export default function CheckoutPage() {
   const [citiesLoading, setCitiesLoading] = useState(false)
   const [citySuggestionsOpen, setCitySuggestionsOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [discountCode, setDiscountCode] = useState('')
+  const [discount, setDiscount] = useState(null)
+  const [discountMessage, setDiscountMessage] = useState('')
+  const [checkingDiscount, setCheckingDiscount] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -167,6 +171,7 @@ export default function CheckoutPage() {
           },
           notes: form.notes,
           paymentMethod: 'cash_on_delivery',
+          discountCode: discount?.code || '',
         }),
       })
       setOrder(data.order)
@@ -180,6 +185,29 @@ export default function CheckoutPage() {
       setError(requestError.message)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function applyDiscount() {
+    if (!discountCode.trim()) return
+    setCheckingDiscount(true)
+    setDiscountMessage('')
+    try {
+      const data = await apiRequest('/api/checkout/discounts/preview', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: discountCode.trim(),
+          items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+        }),
+      })
+      setDiscount(data.discount)
+      setDiscountCode(data.discount.code)
+      setDiscountMessage(`${data.discount.code} applied successfully.`)
+    } catch (requestError) {
+      setDiscount(null)
+      setDiscountMessage(requestError.message)
+    } finally {
+      setCheckingDiscount(false)
     }
   }
 
@@ -293,7 +321,9 @@ export default function CheckoutPage() {
         <aside className="order-summary checkout-summary">
           <p className="eyebrow">Review</p>
           {items.map((item) => <div key={item.variantId}><span>{item.productName} × {item.quantity}</span><strong>{formatMoney(item.price * item.quantity, item.currency)}</strong></div>)}
-          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney(subtotal, items[0]?.currency)}</strong></div>
+          <div className="discount-entry"><label htmlFor="discount-code">Discount code</label><span><input id="discount-code" value={discountCode} onChange={(event) => { setDiscountCode(event.target.value.toUpperCase()); setDiscount(null); setDiscountMessage('') }} /><button disabled={checkingDiscount || !discountCode.trim()} type="button" onClick={() => void applyDiscount()}>{checkingDiscount ? 'Checking…' : 'Apply'}</button></span>{discountMessage && <small className={discount ? 'success' : 'error'}>{discountMessage}</small>}</div>
+          {discount && <div className="summary-discount"><span>Discount ({discount.code})</span><strong>−{formatMoney(discount.amount, items[0]?.currency)}</strong></div>}
+          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney(discount ? discount.grandTotal : subtotal, items[0]?.currency)}</strong></div>
           <div className="summary-payment"><span>Payment</span><strong>Cash on delivery</strong></div>
           {error && <p className="checkout-error">{error}</p>}
           <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>
