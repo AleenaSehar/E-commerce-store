@@ -1049,6 +1049,7 @@ main {
 .discount-entry small.error { color: #9e352d; }
 .summary-discount strong { color: #256044; }
 .summary-shipping strong { color: #153d2f; }
+.summary-tax strong { color: #153d2f; }
 .shipping-message { display: block; padding-bottom: 10px; color: #68766f; line-height: 1.4; }
 
 .checkout-summary button.primary-link {
