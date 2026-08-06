@@ -7,6 +7,7 @@ const navigation = [
   { label: 'Categories', to: '/categories' },
   { label: 'Discounts', to: '/discounts' },
   { label: 'Shipping', to: '/shipping' },
+  { label: 'Taxes', to: '/taxes' },
   { label: 'Inventory', to: '/inventory' },
   { label: 'Orders', to: '/orders' },
   { label: 'Team', to: '/team', disabled: true },

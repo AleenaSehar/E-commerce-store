@@ -55,6 +55,7 @@ export default function CheckoutPage() {
   const [checkingDiscount, setCheckingDiscount] = useState(false)
   const [shipping, setShipping] = useState(null)
   const [shippingMessage, setShippingMessage] = useState('Select a region to calculate shipping.')
+  const [tax, setTax] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -138,6 +139,24 @@ export default function CheckoutPage() {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [form.region, items, regions])
 
+  useEffect(() => {
+    const matchedRegion = regions.find((region) => region.toLocaleLowerCase() === form.region.trim().toLocaleLowerCase())
+    if (!matchedRegion || !shipping) return undefined
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await apiRequest('/api/checkout/tax/preview', {
+          method: 'POST', signal: controller.signal,
+          body: JSON.stringify({ region: matchedRegion, subtotal, discountAmount: discount?.amount || 0, shippingAmount: shipping.amount }),
+        })
+        setTax(data.tax)
+      } catch (requestError) {
+        if (requestError.name !== 'AbortError') setTax(null)
+      }
+    }, 150)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [discount?.amount, form.region, regions, shipping, subtotal])
+
   if (items.length === 0 && !order) {
     return <Navigate replace to="/cart" />
   }
@@ -153,6 +172,7 @@ export default function CheckoutPage() {
     if (name === 'region') {
       setCities([])
       setShipping(null)
+      setTax(null)
       setShippingMessage('Select a valid region to calculate shipping.')
       setLocationMessage('')
       setCitySuggestionsOpen(false)
@@ -251,6 +271,7 @@ export default function CheckoutPage() {
         </p>
         <p>{formatMoney(order.grandTotal, order.currency)}</p>
         <p>Shipping: <strong>{order.shippingTotal === 0 ? 'Free' : formatMoney(order.shippingTotal, order.currency)}</strong></p>
+        <p>Tax: <strong>{order.taxTotal === 0 ? 'None' : formatMoney(order.taxTotal, order.currency)}</strong></p>
         <p>Payment method: <strong>Cash on delivery</strong>. The amount is due when your order arrives.</p>
         <div className="order-success-actions">
           <Link className="primary-link" state={{ orderNumber: order.orderNumber, email: user?.email || form.email }} to="/track-order">Track this order</Link>
@@ -352,7 +373,8 @@ export default function CheckoutPage() {
           {discount && <div className="summary-discount"><span>Discount ({discount.code})</span><strong>−{formatMoney(discount.amount, items[0]?.currency)}</strong></div>}
           <div className="summary-shipping"><span>Shipping</span><strong>{shipping ? shipping.amount === 0 ? 'Free' : formatMoney(shipping.amount, items[0]?.currency) : '—'}</strong></div>
           <small className="shipping-message">{shippingMessage}</small>
-          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney((discount ? discount.grandTotal : subtotal) + (shipping?.amount || 0), items[0]?.currency)}</strong></div>
+          <div className="summary-tax"><span>Tax{tax?.ratePercent > 0 ? ` (${tax.ratePercent}%)` : ''}</span><strong>{tax?.amount > 0 ? formatMoney(tax.amount, items[0]?.currency) : 'None'}</strong></div>
+          <div className="summary-total"><span>Estimated total</span><strong>{formatMoney((discount ? discount.grandTotal : subtotal) + (shipping?.amount || 0) + (tax?.amount || 0), items[0]?.currency)}</strong></div>
           <div className="summary-payment"><span>Payment</span><strong>Cash on delivery</strong></div>
           {error && <p className="checkout-error">{error}</p>}
           <button className="primary-link" disabled={submitting} type="submit">{submitting ? 'Placing order…' : 'Place order'}</button>

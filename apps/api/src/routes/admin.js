@@ -103,6 +103,14 @@ const shippingRuleSchema = z.object({
   isActive: z.boolean(),
 })
 
+const taxRuleSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  region: z.string().trim().min(1).max(100).nullable(),
+  ratePercent: z.number().min(0).max(100),
+  includesShipping: z.boolean(),
+  isActive: z.boolean(),
+})
+
 const allowedProductImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const productImageUpload = multer({
   storage: multer.memoryStorage(),
@@ -435,6 +443,35 @@ adminRouter.patch('/shipping-rules/:ruleId', authenticateUser, requireRole('mana
   const { data, error } = await supabase.from('shipping_rules').update({ name: input.name, region: input.region, shipping_fee: input.shippingFee, free_shipping_threshold: input.freeShippingThreshold, is_active: input.isActive }).eq('id', ruleId.data).select('*').single()
   if (error) { response.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'An active shipping rule already exists for this region' : 'Shipping rule could not be updated' }); return }
   await supabase.from('audit_logs').insert({ actor_id: request.auth.user.id, action: 'shipping_rule.updated', entity_type: 'shipping_rule', entity_id: data.id, old_values: previous, new_values: data })
+  response.json({ rule: data })
+})
+
+adminRouter.get('/tax-rules', authenticateUser, requireStaffRole, async (_request, response) => {
+  const { data, error } = await getSupabaseAdmin().from('tax_rules').select('*').order('region', { ascending: true, nullsFirst: true })
+  if (error) { sendDatabaseError(response, error, 'Tax rules could not be loaded'); return }
+  response.json({ rules: data })
+})
+
+adminRouter.post('/tax-rules', authenticateUser, requireRole('manager', 'admin'), async (request, response) => {
+  const parsed = taxRuleSchema.safeParse(request.body)
+  if (!parsed.success) { sendValidationError(response, parsed); return }
+  const input = parsed.data
+  const { data, error } = await getSupabaseAdmin().from('tax_rules').insert({ name: input.name, region: input.region, rate_percent: input.ratePercent, includes_shipping: input.includesShipping, is_active: input.isActive }).select('*').single()
+  if (error) { response.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'An active tax rule already exists for this region' : 'Tax rule could not be created' }); return }
+  await getSupabaseAdmin().from('audit_logs').insert({ actor_id: request.auth.user.id, action: 'tax_rule.created', entity_type: 'tax_rule', entity_id: data.id, new_values: data })
+  response.status(201).json({ rule: data })
+})
+
+adminRouter.patch('/tax-rules/:ruleId', authenticateUser, requireRole('manager', 'admin'), async (request, response) => {
+  const ruleId = z.uuid().safeParse(request.params.ruleId); const parsed = taxRuleSchema.safeParse(request.body)
+  if (!ruleId.success) { response.status(400).json({ error: 'The tax rule identifier is invalid' }); return }
+  if (!parsed.success) { sendValidationError(response, parsed); return }
+  const supabase = getSupabaseAdmin(); const { data: previous } = await supabase.from('tax_rules').select('*').eq('id', ruleId.data).maybeSingle()
+  if (!previous) { response.status(404).json({ error: 'Tax rule not found' }); return }
+  const input = parsed.data
+  const { data, error } = await supabase.from('tax_rules').update({ name: input.name, region: input.region, rate_percent: input.ratePercent, includes_shipping: input.includesShipping, is_active: input.isActive }).eq('id', ruleId.data).select('*').single()
+  if (error) { response.status(error.code === '23505' ? 409 : 500).json({ error: error.code === '23505' ? 'An active tax rule already exists for this region' : 'Tax rule could not be updated' }); return }
+  await supabase.from('audit_logs').insert({ actor_id: request.auth.user.id, action: 'tax_rule.updated', entity_type: 'tax_rule', entity_id: data.id, old_values: previous, new_values: data })
   response.json({ rule: data })
 })
 

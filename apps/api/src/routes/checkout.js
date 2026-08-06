@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '../database/supabase.js'
 import { resolveOptionalUser } from '../middleware/auth.js'
 import { calculateDiscountAmount } from '../lib/discounts.js'
 import { calculateShippingAmount } from '../lib/shipping.js'
+import { calculateTaxAmount } from '../lib/tax.js'
 
 export const checkoutRouter = Router()
 
@@ -42,6 +43,26 @@ const discountPreviewSchema = z.object({
 const shippingPreviewSchema = z.object({
   region: z.string().trim().min(2).max(100),
   items: checkoutSchema.shape.items,
+})
+
+const taxPreviewSchema = z.object({
+  region: z.string().trim().min(2).max(100),
+  subtotal: z.number().min(0).max(100000000),
+  discountAmount: z.number().min(0).max(100000000),
+  shippingAmount: z.number().min(0).max(1000000),
+})
+
+checkoutRouter.post('/tax/preview', async (request, response) => {
+  const parsed = taxPreviewSchema.safeParse(request.body)
+  if (!parsed.success) { response.status(400).json({ error: 'The tax estimate could not be calculated' }); return }
+  const supabase = getSupabaseAdmin()
+  let { data: rule, error } = await supabase.from('tax_rules').select('*').eq('is_active', true).ilike('region', parsed.data.region).maybeSingle()
+  if (error) { response.status(503).json({ error: 'The tax estimate could not be calculated' }); return }
+  if (!rule) ({ data: rule, error } = await supabase.from('tax_rules').select('*').eq('is_active', true).is('region', null).maybeSingle())
+  if (error) { response.status(503).json({ error: 'The tax estimate could not be calculated' }); return }
+  if (!rule) { response.json({ tax: { amount: 0, taxableAmount: 0, ratePercent: 0, rule: null } }); return }
+  const calculated = calculateTaxAmount(rule, parsed.data.subtotal, parsed.data.discountAmount, parsed.data.shippingAmount)
+  response.json({ tax: { ...calculated, ratePercent: Number(rule.rate_percent), rule: rule.name } })
 })
 
 checkoutRouter.post('/shipping/preview', async (request, response) => {
@@ -176,9 +197,11 @@ checkoutRouter.post('/orders', resolveOptionalUser, async (request, response) =>
       subtotal: Number(order.subtotal),
       discountTotal: Number(order.discount_total),
       shippingTotal: Number(order.shipping_total),
+      taxTotal: Number(order.tax_total),
       grandTotal: Number(order.grand_total),
       discountCode: order.discount_code,
       shippingRule: order.shipping_rule,
+      taxRule: order.tax_rule,
       currency: 'PKR',
       status: 'pending',
       paymentMethod: order.payment_method,
