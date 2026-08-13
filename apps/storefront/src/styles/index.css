@@ -219,6 +219,25 @@ main {
   border: 0;
 }
 
+.forgot-password-link {
+  width: fit-content;
+  color: #355d4e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.centered-link {
+  display: block;
+  margin: 22px auto 0;
+}
+
+.recovery-link {
+  display: flex;
+  width: fit-content;
+  margin-top: 24px;
+}
+
 .auth-switch {
   display: flex;
   width: 100%;

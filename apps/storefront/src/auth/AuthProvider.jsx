@@ -41,6 +41,14 @@ export default function AuthProvider({ children }) {
         },
       })
     },
+    async requestPasswordReset(email) {
+      return getSupabase().auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+    },
+    async updatePassword(password) {
+      return getSupabase().auth.updateUser({ password })
+    },
     async signOut() {
       await getSupabase().auth.signOut()
     },
