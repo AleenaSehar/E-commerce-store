@@ -8,6 +8,8 @@ import TrackOrderPage from './pages/TrackOrderPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import AccountPage from './pages/AccountPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 
 export default function App() {
   return (
@@ -19,6 +21,8 @@ export default function App() {
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="track-order" element={<TrackOrderPage />} />
         <Route path="sign-in" element={<AuthPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

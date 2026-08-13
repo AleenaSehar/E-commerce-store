@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context.js'
+import PasswordField from '../components/PasswordField.jsx'
 
 export default function AuthPage() {
   const { configured, signIn, signUp, user } = useAuth()
@@ -12,6 +13,7 @@ export default function AuthPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const resetComplete = Boolean(location.state?.passwordReset)
 
   if (user) {
     return <Navigate replace to={location.state?.from || '/account'} />
@@ -58,6 +60,7 @@ export default function AuthPage() {
         <p className="eyebrow">{mode === 'sign-in' ? 'Welcome back' : 'Join Soleil & Sage'}</p>
         <h1>{mode === 'sign-in' ? 'Sign in to your account' : 'Create your account'}</h1>
         <p>Keep every order together and follow fulfillment without copying order numbers.</p>
+        {resetComplete && <p className="form-message">Password updated successfully. Sign in with your new password.</p>}
         <form onSubmit={(event) => void submit(event)}>
           {mode === 'sign-up' && (
             <label>Full name <span className="required-mark">*</span>
@@ -67,24 +70,8 @@ export default function AuthPage() {
           <label>Email <span className="required-mark">*</span>
             <input required type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
           </label>
-          <label>Password <span className="required-mark">*</span>
-            <span className="password-field">
-              <input required minLength="8" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
-              <button
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                aria-pressed={showPassword}
-                className="password-toggle"
-                type="button"
-                onClick={() => setShowPassword((current) => !current)}
-              >
-                <svg aria-hidden="true" fill="none" height="18" viewBox="0 0 24 24" width="18">
-                  <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" strokeWidth="1.8" />
-                  <circle cx="12" cy="12" r="2.6" stroke="currentColor" strokeWidth="1.8" />
-                  {!showPassword && <path d="m4 4 16 16" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />}
-                </svg>
-              </button>
-            </span>
-          </label>
+          <PasswordField autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'} label="Password" name="password" show={showPassword} toggleShow={() => setShowPassword((current) => !current)} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+          {mode === 'sign-in' && <Link className="forgot-password-link" to="/forgot-password">Forgot your password?</Link>}
           {error && <p className="form-error">{error}</p>}
           {message && <p className="form-message">{message}</p>}
           <button className="primary-link" disabled={submitting} type="submit">

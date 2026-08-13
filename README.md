@@ -111,6 +111,8 @@ E-commerce-store/
 - Copyable checkout order number and up to five recent order references stored on the same device
 - Supabase email/password customer signup, sign-in, persistent sessions, and sign-out
 - Password visibility control across customer signup and sign-in
+- Supabase-powered customer password recovery with secure reset links and password confirmation
+- Recovery-session sign-out requiring a fresh login after every successful password reset
 - Polished primary and secondary account actions across authentication states
 - Authenticated checkout ownership while preserving guest checkout
 - Protected My Orders history with item summaries and direct tracking links
@@ -250,6 +252,8 @@ The storefront never receives a Supabase secret. Customer authentication uses th
 
 For local email confirmation redirects, add `http://localhost:5173/**` under Supabase **Authentication → URL Configuration → Redirect URLs**. Keep email confirmation enabled for production. If confirmation is enabled locally, a newly registered customer must use the confirmation email before signing in.
 
+Password recovery uses Supabase Auth email delivery and redirects customers to `http://localhost:5173/reset-password`. The existing `http://localhost:5173/**` development redirect allowlist covers this route. Add the equivalent HTTPS reset route to the Supabase redirect allowlist before deploying the storefront. Supabase's default email service is suitable only for development; configure production SMTP before relying on recovery email delivery in production.
+
 After creating the hosted Supabase project, link and apply migrations from a trusted development machine:
 
 ```bash
@@ -344,6 +348,7 @@ Planned feature sequence:
 15. `feature/discount-codes`
 16. `feature/shipping-rules`
 17. `feature/tax-rules`
+18. `feature/password-recovery`
 
 Feature branches should be created from the latest `develop` only when their implementation begins, then merged back after validation. This prevents later branches from starting with stale code.
 
@@ -355,7 +360,7 @@ Feature branches should be created from the latest `develop` only when their imp
 - JazzCash sandbox work is deferred because its merchant onboarding requires distinct real business and technical contacts
 - Transactional order email is not implemented
 - Checkout delivery locations are currently limited to Pakistan
-- Password reset and administrator-managed invitations are not implemented yet
+- Administrator-managed staff invitations are not implemented yet
 - Product visuals fall back to local placeholders when no uploaded image exists
 - Database-backed API integration and browser end-to-end tests are not configured yet
 
