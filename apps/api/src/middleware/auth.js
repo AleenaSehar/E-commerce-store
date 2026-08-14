@@ -60,7 +60,7 @@ export async function authenticateUser(request, response, next) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, full_name, role')
+    .select('id, full_name, role, staff_access_enabled')
     .eq('id', user.id)
     .single()
 
@@ -87,3 +87,13 @@ export function requireRole(...allowedRoles) {
 }
 
 export const requireStaffRole = requireRole(...staffRoles)
+export const requireAdminRole = requireRole('admin')
+
+export function requireActiveStaff(request, response, next) {
+  if (staffRoles.includes(request.auth?.profile.role) && !request.auth.profile.staff_access_enabled) {
+    response.status(403).json({ error: 'Your staff access has been suspended' })
+    return
+  }
+
+  next()
+}

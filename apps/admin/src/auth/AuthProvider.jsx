@@ -63,7 +63,7 @@ export default function AuthProvider({ children }) {
 
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id, full_name, role')
+        .select('id, full_name, role, staff_access_enabled')
         .eq('id', userData.user.id)
         .single()
 
@@ -125,7 +125,7 @@ export default function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       ...authState,
-      hasAdminAccess: staffRoles.has(authState.profile?.role),
+      hasAdminAccess: staffRoles.has(authState.profile?.role) && authState.profile?.staff_access_enabled,
       signIn,
       signOut,
     }),

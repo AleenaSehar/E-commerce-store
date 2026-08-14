@@ -269,6 +269,7 @@ Do not make production schema changes directly in the Supabase Table Editor. Add
 The initial migration defines:
 
 - User profiles and staff roles
+- Administrator-managed staff invitations, role changes, and soft access suspension
 - Customer addresses
 - Nested product categories
 - Products, variants, attributes, and product images
@@ -312,6 +313,8 @@ Do not add public signup to the admin portal. Additional staff users should be i
 - `inventory_staff` for inventory visibility and stock adjustments
 - `manager` for broader store operations
 - `admin` for owner-level administration
+
+Administrators can manage these accounts from **Admin portal → Team**. Invitations use Supabase Auth's email delivery and the API-only secret key; the browser never receives privileged credentials. Add the configured `STAFF_INVITE_REDIRECT_URL` to **Authentication → URL Configuration → Redirect URLs**. Before production, use an HTTPS admin URL and configure production SMTP. The server prevents self-suspension and prevents demoting or suspending the last active administrator. Every invitation and access change is appended to the audit log.
 
 ## Admin API authentication
 

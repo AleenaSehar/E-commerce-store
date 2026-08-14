@@ -10,7 +10,7 @@ const navigation = [
   { label: 'Taxes', to: '/taxes' },
   { label: 'Inventory', to: '/inventory' },
   { label: 'Orders', to: '/orders' },
-  { label: 'Team', to: '/team', disabled: true },
+  { label: 'Team', to: '/team', adminOnly: true },
 ]
 
 export default function AdminLayout() {
@@ -24,7 +24,7 @@ export default function AdminLayout() {
           <span>Admin portal</span>
         </NavLink>
         <nav aria-label="Admin navigation">
-          {navigation.map((item) =>
+          {navigation.filter((item) => !item.adminOnly || profile?.role === 'admin').map((item) =>
             item.disabled ? (
               <span className="disabled-nav" key={item.label}>
                 {item.label}
