@@ -14,6 +14,7 @@ import CategoriesPage from './pages/CategoriesPage.jsx'
 import DiscountsPage from './pages/DiscountsPage.jsx'
 import ShippingRulesPage from './pages/ShippingRulesPage.jsx'
 import TaxRulesPage from './pages/TaxRulesPage.jsx'
+import TeamPage from './pages/TeamPage.jsx'
 
 export default function App() {
   const { status } = useAuth()
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="taxes" element={<TaxRulesPage />} />
           <Route path="inventory" element={<InventoryPage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="team" element={<TeamPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

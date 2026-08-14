@@ -5,11 +5,26 @@ import { z } from 'zod'
 import { getSupabaseAdmin } from '../database/supabase.js'
 import {
   authenticateUser,
+  requireActiveStaff,
+  requireAdminRole,
   requireRole,
   requireStaffRole,
 } from '../middleware/auth.js'
 
 export const adminRouter = Router()
+
+adminRouter.use(authenticateUser, requireActiveStaff)
+
+const staffInviteSchema = z.object({
+  email: z.email(),
+  fullName: z.string().trim().min(1).max(120),
+  role: z.enum(['inventory_staff', 'manager', 'admin']),
+})
+
+const staffUpdateSchema = z.object({
+  role: z.enum(['inventory_staff', 'manager', 'admin']),
+  accessEnabled: z.boolean(),
+})
 
 const productUpdateSchema = z
   .object({
@@ -190,7 +205,7 @@ function withAdminImageUrl(product) {
   }
 }
 
-adminRouter.get('/session', authenticateUser, requireStaffRole, (request, response) => {
+adminRouter.get('/session', requireStaffRole, (request, response) => {
   response.json({
     user: {
       id: request.auth.user.id,
@@ -199,6 +214,100 @@ adminRouter.get('/session', authenticateUser, requireStaffRole, (request, respon
       role: request.auth.profile.role,
     },
   })
+})
+
+adminRouter.get('/team', requireAdminRole, async (_request, response) => {
+  const supabase = getSupabaseAdmin()
+  const [{ data: profiles, error: profileError }, { data: authData, error: authError }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, full_name, role, staff_access_enabled, created_at, updated_at')
+      .in('role', ['inventory_staff', 'manager', 'admin'])
+      .order('created_at'),
+    supabase.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+  ])
+
+  if (profileError || authError) {
+    sendDatabaseError(response, profileError || authError, 'The staff directory could not be loaded')
+    return
+  }
+
+  const emails = new Map(authData.users.map((user) => [user.id, user.email]))
+  response.json({
+    staff: profiles.map((profile) => ({ ...profile, email: emails.get(profile.id) || null })),
+  })
+})
+
+adminRouter.post('/team/invitations', requireAdminRole, async (request, response) => {
+  const result = staffInviteSchema.safeParse(request.body)
+  if (!result.success) {
+    sendValidationError(response, result)
+    return
+  }
+
+  const supabase = getSupabaseAdmin()
+  const { data, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(
+    result.data.email.toLowerCase(),
+    {
+      data: { full_name: result.data.fullName },
+      redirectTo: process.env.STAFF_INVITE_REDIRECT_URL || 'http://localhost:5174',
+    },
+  )
+
+  if (inviteError || !data.user) {
+    response.status(inviteError?.status === 422 ? 409 : 500).json({
+      error: inviteError?.message || 'The staff invitation could not be created',
+    })
+    return
+  }
+
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .update({
+      full_name: result.data.fullName,
+      role: result.data.role,
+      staff_access_enabled: true,
+    })
+    .eq('id', data.user.id)
+
+  if (profileError) {
+    sendDatabaseError(response, profileError, 'The invitation was sent, but its staff profile could not be assigned')
+    return
+  }
+
+  await supabase.from('audit_logs').insert({
+    actor_id: request.auth.user.id,
+    action: 'staff.invited',
+    entity_type: 'profile',
+    entity_id: data.user.id,
+    new_values: { email: result.data.email.toLowerCase(), role: result.data.role, staff_access_enabled: true },
+  })
+
+  response.status(201).json({ staffId: data.user.id })
+})
+
+adminRouter.patch('/team/:profileId', requireAdminRole, async (request, response) => {
+  const params = z.object({ profileId: z.uuid() }).safeParse(request.params)
+  const body = staffUpdateSchema.safeParse(request.body)
+  if (!params.success || !body.success) {
+    sendValidationError(response, !params.success ? params : body)
+    return
+  }
+
+  const { data, error } = await getSupabaseAdmin().rpc('manage_staff_member', {
+    p_actor_id: request.auth.user.id,
+    p_target_id: params.data.profileId,
+    p_role: body.data.role,
+    p_access_enabled: body.data.accessEnabled,
+  })
+
+  if (error) {
+    const safeMessage = ['Only an active administrator can manage staff', 'The selected profile is not a staff member', 'The last active administrator cannot be demoted or suspended', 'You cannot suspend your own staff access'].find((message) => error.message.includes(message))
+    response.status(safeMessage ? 409 : 500).json({ error: safeMessage || 'The staff member could not be updated' })
+    return
+  }
+
+  response.json({ staff: data })
 })
 
 adminRouter.get('/summary', authenticateUser, requireStaffRole, async (_request, response) => {

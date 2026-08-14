@@ -225,6 +225,28 @@ h1 {
   color: #914329;
 }
 
+.team-invite-panel,
+.team-card {
+  padding: 26px;
+  border: 1px solid #d8dfda;
+  border-radius: 18px;
+  background: white;
+}
+
+.team-invite-panel { display: grid; gap: 22px; margin-bottom: 24px; }
+.team-invite-panel h2, .team-card h2 { margin: 0; }
+.team-invite-grid { display: grid; grid-template-columns: 1fr 1.4fr 1fr auto; align-items: end; gap: 14px; }
+.team-invite-grid label, .team-controls label { display: grid; gap: 7px; color: #52645c; font-size: 0.72rem; font-weight: 750; }
+.team-invite-grid input, .team-invite-grid select, .team-controls select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #cbd5cf; border-radius: 9px; background: #fbfcfa; color: #18231f; font: inherit; }
+.team-list { display: grid; gap: 14px; }
+.team-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 0.9fr); align-items: center; gap: 28px; }
+.team-identity p { margin: 8px 0 4px; color: #68766f; }
+.team-identity small { color: #a74c2e; font-weight: 750; }
+.team-controls { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(160px, auto) auto; align-items: end; gap: 12px; }
+.team-controls .checkbox-label { display: flex; align-items: center; min-height: 42px; }
+.team-controls .checkbox-label input { width: 17px; height: 17px; }
+.team-controls .inline-error { grid-column: 1 / -1; margin: 0; }
+
 .error-notice,
 .inline-error {
   color: #9e352d;
@@ -1432,6 +1454,7 @@ h1 {
   .discount-form-grid { grid-template-columns: 1fr; }
   .shipping-form-grid { grid-template-columns: 1fr; }
   .tax-form-grid { grid-template-columns: 1fr; }
+  .team-invite-grid, .team-card, .team-controls { grid-template-columns: 1fr; }
 
   .product-form-grid {
     grid-template-columns: 1fr;
